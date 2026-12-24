@@ -3,100 +3,259 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="kYuutube — a frontend-only preview of the local music player: play the site's audio library and customize the look.">
-    <meta name="theme-color" content="#111113">
-    <title>kYuutube — preview</title>
-    <link rel="stylesheet" href="kyuutube.css?v=20261224-4">
-    <script src="kyuutube.js?v=20261224-3" defer></script>
+    <meta name="description" content="Interactive UI mockup of the kYuutube native desktop music player.">
+    <meta name="theme-color" content="#141114">
+    <title>kYuutube — UI Mockup</title>
+    <link rel="stylesheet" href="kyuutube.css?v=20261224-5">
+    <script src="kyuutube.js?v=20261224-5" defer></script>
     <link rel="icon" type="image/jpeg" href="favicon.jpeg">
 </head>
-<body class="kt-dots kt-show-art">
-    <a class="kt-skip" href="#kt-main">Skip to the player</a>
-    <header class="kt-header">
-        <a class="kt-back" href="index.html#projects" aria-label="Back to thxrul projects"><span aria-hidden="true">←</span><span>Projects</span></a>
-        <span class="kt-wordmark">k<span>Y</span>uutube</span>
-        <span class="kt-badge">Frontend preview</span>
-    </header>
-    <main id="kt-main" class="kt-layout" tabindex="-1">
-        <section class="kt-player" aria-labelledby="kt-now-title">
-            <div class="kt-art-wrap">
-                <img class="kt-art" id="kt-art" src="audio/default-cover.svg" alt="Track artwork" width="240" height="240">
-                <canvas class="kt-viz" id="kt-viz" aria-hidden="true"></canvas>
-            </div>
-            <div class="kt-now">
-                <p class="kt-eyebrow">Now playing</p>
-                <h1 id="kt-now-title">Loading library…</h1>
-                <p class="kt-meta" id="kt-now-meta"></p>
-            </div>
-            <div class="kt-seek">
-                <span id="kt-elapsed">0:00</span>
-                <input id="kt-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through the track">
-                <span id="kt-duration">0:00</span>
-            </div>
-            <div class="kt-controls">
-                <button class="kt-btn" id="kt-shuffle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5h-2V6.41l-4.29 4.3-1.42-1.42L17.59 5H16V3zM3 7h3.59l7 7L17.59 10H16V8h5v5h-2v-1.41l-4.29 4.29-7-7H3V7zm14.59 7.41L19 13.59V15h-2v-1.59zM3 17h3.59l2.3-2.29 1.41 1.41L7.59 19H3v-2z"/></svg>
-                </button>
-                <button class="kt-btn" id="kt-prev" type="button" aria-label="Previous track" title="Previous track">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM9.5 12 18 5.5v13z"/></svg>
-                </button>
-                <button class="kt-btn kt-play" id="kt-play" type="button" aria-label="Play" title="Play">
-                    <svg class="kt-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
-                    <svg class="kt-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zm6.6 0H17v14h-3.4z"/></svg>
-                </button>
-                <button class="kt-btn" id="kt-next" type="button" aria-label="Next track" title="Next track">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM6 5.5 14.5 12 6 18.5z"/></svg>
-                </button>
-                <button class="kt-btn" id="kt-repeat" type="button" aria-pressed="false" aria-label="Repeat: off" title="Repeat: off">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H7a4 4 0 0 0-4 4v2h2V9a2 2 0 0 1 2-2zm10 10H7v-3l-4 4 4 4v-3h10a4 4 0 0 0 4-4v-2h-2v2a2 2 0 0 1-2 2z"/></svg>
-                </button>
-            </div>
-            <div class="kt-volume">
-                <label for="kt-volume">Volume</label>
-                <input id="kt-volume" type="range" min="0" max="100" step="1" value="60">
-                <output id="kt-volume-out" for="kt-volume">60%</output>
-            </div>
-        </section>
+<body>
+    <!-- Ambient blurred album background -->
+    <div class="ku-backdrop" aria-hidden="true">
+        <div class="ku-backdrop-img" id="ku-backdrop-img"></div>
+        <div class="ku-backdrop-scrim"></div>
+    </div>
 
-        <aside class="kt-side" aria-label="Queue and customization">
-            <section class="kt-card" aria-labelledby="kt-queue-title">
-                <h2 id="kt-queue-title">Queue</h2>
-                <ol class="kt-queue" id="kt-queue"></ol>
-                <p class="kt-hint">Space plays or pauses · ← → seeks 5 seconds. Tracks come from this site's audio library.</p>
+    <!-- Desktop window chrome -->
+    <header class="ku-titlebar">
+        <div class="ku-brand-group">
+            <a class="ku-brand" href="index.html" title="Back to thxrul portfolio">kYuutube</a>
+            <span class="ku-status-pill">Signed in</span>
+        </div>
+        <div class="ku-window-controls" aria-label="Mockup window controls">
+            <button class="ku-win-btn" type="button" id="ku-win-min" aria-label="Back to playlist view" title="Playlist view">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5h10"/></svg>
+            </button>
+            <button class="ku-win-btn" type="button" id="ku-win-max" aria-label="Toggle fullscreen player" title="Fullscreen player">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>
+            </button>
+            <a class="ku-win-btn ku-win-close" href="index.html" aria-label="Close preview and return to portfolio" title="Back to portfolio">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+            </a>
+        </div>
+    </header>
+
+    <!-- View 1: Opened Playlist View (matches screenshot 1) -->
+    <main class="ku-shell" id="ku-playlist-view" aria-label="Opened playlist">
+        <nav class="ku-rail" aria-label="App navigation">
+            <div class="ku-rail-group">
+                <button class="ku-rail-btn is-active" type="button" aria-label="Home" title="Home">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+                </button>
+                <button class="ku-rail-btn" type="button" aria-label="Library" title="Library">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="3.5" height="14" rx="1"/><rect x="10" y="5" width="3.5" height="14" rx="1"/><path d="m16.5 6.5 3.5 12.5" stroke-width="2.2"/></svg>
+                </button>
+                <button class="ku-rail-btn" type="button" aria-label="Downloads" title="Downloads">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
+                </button>
+            </div>
+            <div class="ku-rail-group">
+                <button class="ku-rail-btn" type="button" aria-label="History" title="History">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg>
+                </button>
+                <button class="ku-rail-btn" type="button" aria-label="Settings" title="Settings">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+            </div>
+        </nav>
+
+        <div class="ku-playlist-content">
+            <section class="ku-hero" aria-label="Playlist header">
+                <div class="ku-collage" aria-hidden="true">
+                    <img src="audio/artwork/ice-zertal.jpg" alt="">
+                    <img src="audio/artwork/tuffestcolor.jpg" alt="">
+                    <img src="audio/artwork/tuffestcolor.jpg" alt="">
+                    <img src="audio/artwork/ice-zertal.jpg" alt="">
+                </div>
+                <div class="ku-hero-card">
+                    <h1 class="ku-playlist-title">THXRUL MIX</h1>
+                    <p class="ku-playlist-meta">thxrul · 2026 · <span id="ku-track-count">2 tracks</span></p>
+                    <div class="ku-hero-actions">
+                        <button class="ku-pill ku-pill-primary" id="ku-play-all" type="button">Play all</button>
+                        <button class="ku-pill ku-pill-maroon" id="ku-shuffle-all" type="button">Shuffle play</button>
+                        <button class="ku-pill ku-pill-ghost" id="ku-add-all" type="button">Add all to queue</button>
+                        <button class="ku-icon-circle" id="ku-pin-btn" type="button" aria-pressed="false" aria-label="Pin playlist" title="Pin playlist">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>
+                        </button>
+                    </div>
+                </div>
             </section>
-            <section class="kt-card" aria-labelledby="kt-custom-title">
-                <h2 id="kt-custom-title">Customize</h2>
-                <fieldset class="kt-fieldset">
-                    <legend>Theme preset</legend>
-                    <div class="kt-presets" id="kt-presets" role="group" aria-label="Theme presets"></div>
-                </fieldset>
-                <div class="kt-field">
-                    <label for="kt-accent">Accent colour</label>
-                    <input id="kt-accent" type="color" value="#c6c6da" aria-describedby="kt-accent-hint">
-                    <button class="kt-text-btn" id="kt-accent-reset" type="button">Use preset colour</button>
-                    <span class="sr-only" id="kt-accent-hint">Overrides the accent colour of the selected preset.</span>
-                </div>
-                <div class="kt-field">
-                    <label for="kt-viz-style">Visualizer style</label>
-                    <select id="kt-viz-style">
-                        <option value="bars">Bars</option>
-                        <option value="wave">Wave</option>
-                    </select>
-                </div>
-                <div class="kt-toggles">
-                    <label class="kt-switch"><input id="kt-opt-viz" type="checkbox" checked><span>Show visualizer</span></label>
-                    <label class="kt-switch"><input id="kt-opt-dots" type="checkbox" checked><span>Dotted background</span></label>
-                    <label class="kt-switch"><input id="kt-opt-art" type="checkbox" checked><span>Show artwork</span></label>
-                </div>
-                <button class="kt-reset" id="kt-reset" type="button">Reset customization</button>
+
+            <section class="ku-tracks-section" aria-labelledby="ku-tracks-heading">
+                <h2 class="ku-section-heading" id="ku-tracks-heading">Tracks</h2>
+                <ul class="ku-track-list" id="ku-track-list"></ul>
             </section>
-        </aside>
+        </div>
+
+        <!-- Floating right mini-playlist badge (matches screenshot 1) -->
+        <button class="ku-floating-badge" id="ku-floating-open" type="button" aria-label="Open fullscreen player" title="Open fullscreen player">
+            <img src="audio/artwork/ice-zertal.jpg" alt="" id="ku-floating-art">
+        </button>
+
+        <!-- Bottom floating player bar -->
+        <footer class="ku-bottom-bar" aria-label="Playback bar">
+            <div class="ku-bar-left">
+                <button class="ku-bar-art-btn" id="ku-open-fs-art" type="button" aria-label="Open fullscreen player" title="Open fullscreen player">
+                    <img id="ku-bar-art" src="audio/artwork/ice-zertal.jpg" alt="Current track artwork">
+                </button>
+                <div class="ku-bar-meta">
+                    <span class="ku-bar-title" id="ku-bar-title">ice</span>
+                    <span class="ku-bar-artist" id="ku-bar-artist">ZERTAL</span>
+                </div>
+                <button class="ku-like-btn is-liked" id="ku-bar-like" type="button" aria-pressed="true" aria-label="Like track" title="Like track">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.4-9C1 7.7 3.4 4 7.2 4c2.1 0 3.7 1.1 4.8 2.7C13.1 5.1 14.7 4 16.8 4 20.6 4 23 7.7 21.4 11.5c-1.9 4.3-9.4 9-9.4 9z"/></svg>
+                </button>
+            </div>
+
+            <div class="ku-bar-center">
+                <div class="ku-transport">
+                    <button class="ku-ctrl-btn" id="ku-shuffle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-prev" type="button" aria-label="Previous track" title="Previous track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12" stroke-width="2.2"/><path d="M18 6 9 12l9 6z" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <button class="ku-play-btn" id="ku-play" type="button" aria-pressed="false" aria-label="Play" title="Play">
+                        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
+                        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-next" type="button" aria-label="Next track" title="Next track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12" stroke-width="2.2"/><path d="m6 6 9 6-9 6z" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-repeat" type="button" aria-pressed="false" aria-label="Repeat" title="Repeat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    </button>
+                </div>
+                <div class="ku-seek-row">
+                    <span class="ku-time" id="ku-elapsed">0:00</span>
+                    <div class="ku-slider-wrap">
+                        <input class="ku-slider" id="ku-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+                    </div>
+                    <span class="ku-time" id="ku-duration">2:11</span>
+                </div>
+            </div>
+
+            <div class="ku-bar-right">
+                <button class="ku-ctrl-btn ku-vol-icon" id="ku-mute" type="button" aria-label="Mute" title="Mute">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                </button>
+                <div class="ku-slider-wrap ku-vol-wrap">
+                    <input class="ku-slider ku-slider-thick" id="ku-volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+                </div>
+                <button class="ku-ctrl-btn" id="ku-open-lyrics" type="button" aria-label="Open fullscreen player with lyrics" title="Lyrics / Fullscreen player">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M9 18h6"/></svg>
+                </button>
+                <button class="ku-ctrl-btn" id="ku-open-queue" type="button" aria-label="Open fullscreen player with queue" title="Up next queue">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3"/></svg>
+                </button>
+            </div>
+        </footer>
     </main>
-    <footer class="kt-footer">
-        <span>kYuutube frontend preview — runs entirely in your browser, nothing is uploaded. Settings are saved on this device only.</span>
-        <a href="index.html#projects">Back to projects ↑</a>
-    </footer>
-    <p class="sr-only" id="kt-live" role="status"></p>
-    <audio id="kt-audio" preload="metadata"></audio>
+
+    <!-- View 2 & 3: Fullscreen Player View with optional right-side Queue (matches screenshots 2 & 3) -->
+    <section class="ku-fullscreen" id="ku-fs-view" aria-label="Fullscreen player" hidden>
+        <button class="ku-fs-close" id="ku-fs-close" type="button" aria-label="Close fullscreen player" title="Close fullscreen player (Esc)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+
+        <div class="ku-fs-grid" id="ku-fs-grid">
+            <!-- Left player column -->
+            <div class="ku-fs-player">
+                <img class="ku-fs-art" id="ku-fs-art" src="audio/artwork/ice-zertal.jpg" alt="Current track artwork">
+
+                <div class="ku-fs-info-row">
+                    <div class="ku-fs-titles">
+                        <h2 class="ku-fs-title" id="ku-fs-title">ice</h2>
+                        <p class="ku-fs-artist" id="ku-fs-artist">ZERTAL</p>
+                    </div>
+                    <button class="ku-like-btn ku-fs-like is-liked" id="ku-fs-like" type="button" aria-pressed="true" aria-label="Like track" title="Like track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.4-9C1 7.7 3.4 4 7.2 4c2.1 0 3.7 1.1 4.8 2.7C13.1 5.1 14.7 4 16.8 4 20.6 4 23 7.7 21.4 11.5c-1.9 4.3-9.4 9-9.4 9z"/></svg>
+                    </button>
+                </div>
+
+                <div class="ku-transport ku-fs-transport">
+                    <button class="ku-ctrl-btn" id="ku-fs-shuffle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-fs-prev" type="button" aria-label="Previous track" title="Previous track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12" stroke-width="2.2"/><path d="M18 6 9 12l9 6z" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <button class="ku-play-btn ku-fs-play" id="ku-fs-play" type="button" aria-pressed="false" aria-label="Play" title="Play">
+                        <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg>
+                        <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-fs-next" type="button" aria-label="Next track" title="Next track">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12" stroke-width="2.2"/><path d="m6 6 9 6-9 6z" fill="currentColor" stroke="none"/></svg>
+                    </button>
+                    <button class="ku-ctrl-btn" id="ku-fs-repeat" type="button" aria-pressed="false" aria-label="Repeat" title="Repeat">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                    </button>
+                </div>
+
+                <div class="ku-seek-row ku-fs-seek-row">
+                    <span class="ku-time" id="ku-fs-elapsed">0:00</span>
+                    <div class="ku-slider-wrap">
+                        <input class="ku-slider" id="ku-fs-seek" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+                    </div>
+                    <span class="ku-time" id="ku-fs-duration">2:11</span>
+                </div>
+
+                <div class="ku-fs-mode-row">
+                    <button class="ku-mode-btn is-active" id="ku-fs-lyrics-toggle" type="button" aria-pressed="true" aria-label="Lyrics" title="Synced lyrics">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M9 18h6"/></svg>
+                    </button>
+                    <button class="ku-mode-btn" id="ku-fs-queue-toggle" type="button" aria-pressed="false" aria-label="Toggle queue panel" title="Up next queue">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3"/></svg>
+                    </button>
+                </div>
+
+                <div class="ku-fs-vol-row">
+                    <button class="ku-ctrl-btn ku-vol-icon" id="ku-fs-mute" type="button" aria-label="Mute" title="Mute">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                    </button>
+                    <div class="ku-slider-wrap ku-fs-vol-wrap">
+                        <input class="ku-slider ku-slider-thick" id="ku-fs-volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center synced lyrics column -->
+            <div class="ku-fs-lyrics" aria-label="Synced lyrics preview">
+                <div class="ku-lyrics-scroll" id="ku-lyrics-list"></div>
+                <div class="ku-lyrics-badge">
+                    <span class="ku-synced-pill">Synced</span>
+                    <span class="ku-synced-src">Source: LRCLIB</span>
+                </div>
+            </div>
+
+            <!-- Right-side Up Next Queue panel (toggled, matches screenshot 3) -->
+            <aside class="ku-fs-queue" id="ku-fs-queue" aria-label="Up next queue" hidden>
+                <div class="ku-queue-head">
+                    <div>
+                        <h3 class="ku-queue-title">Up next</h3>
+                        <p class="ku-queue-count" id="ku-queue-count">2 tracks in queue</p>
+                    </div>
+                </div>
+                <div class="ku-queue-actions">
+                    <div class="ku-queue-left-btns">
+                        <button class="ku-queue-circle" id="ku-q-shuffle" type="button" aria-pressed="false" aria-label="Shuffle queue" title="Shuffle">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                        </button>
+                        <button class="ku-queue-circle" id="ku-q-repeat" type="button" aria-pressed="false" aria-label="Repeat queue" title="Repeat">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                        </button>
+                    </div>
+                    <button class="ku-queue-circle ku-queue-clear" id="ku-q-clear" type="button" aria-label="Reset queue" title="Reset queue">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 11v6M14 11v6"/></svg>
+                    </button>
+                </div>
+                <ul class="ku-queue-list" id="ku-queue-list"></ul>
+            </aside>
+        </div>
+    </section>
+
+    <audio id="ku-audio" preload="metadata" crossorigin="anonymous"></audio>
+    <span class="sr-only" id="ku-live" role="status" aria-live="polite"></span>
 </body>
 </html>

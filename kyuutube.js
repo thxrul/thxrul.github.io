@@ -1,348 +1,509 @@
-// kYuutube frontend preview: a browser-only music player with customization.
-// No backend, no uploads: tracks come from the site's audio library and every
-// preference is stored in localStorage on this device only.
-const PREFS_KEY = 'kyuutube-prefs-v1';
-const PRESETS = {
-    midnight: { label: 'Midnight', bg: '#111113', panel: '#18181c', panel2: '#202026', text: '#eeeeea', muted: '#b0b0aa', line: '#ffffff26', accent: '#c6c6da' },
-    tuffest: { label: 'Tuffest Pink', bg: '#19171b', panel: '#29252d', panel2: '#332d36', text: '#f5b2cf', muted: '#c39dac', line: '#f5b2cf38', accent: '#f5b2cf' },
-    ember: { label: 'Ember', bg: '#141110', panel: '#211a17', panel2: '#2b221d', text: '#f6e7d8', muted: '#c2a894', line: '#f6e7d833', accent: '#f4ac61' },
-    mint: { label: 'Mint', bg: '#0e1514', panel: '#16211f', panel2: '#1d2b28', text: '#e3f3ee', muted: '#9dbbb3', line: '#e3f3ee2b', accent: '#64d995' }
-};
-const DEFAULTS = { preset: 'midnight', accent: '', visualizer: true, vizStyle: 'bars', dots: true, art: true };
-const DEFAULT_ART = 'audio/default-cover.svg';
-// The alternate theme track lives outside audio/library.json, so it is added here.
-const EXTRA_TRACKS = [{ src: 'media/tuffestcolor.mp3', title: 'Feeling yummy x righteously', artist: 'Ayesha', album: 'Alternate theme track', artwork: DEFAULT_ART }];
-const FALLBACK_TRACKS = [
-    { src: 'audio/ice-zertal.mp3?v=21f203323fe30c95', title: 'ice', artist: 'ZERTAL', album: 'phase', artwork: DEFAULT_ART },
-    ...EXTRA_TRACKS
+// kYuutube UI Mockup: reproduces the opened playlist, fullscreen player, and
+// fullscreen player + queue views using the site's two included tracks.
+const DEFAULT_ART = 'audio/artwork/ice-zertal.jpg';
+const TRACKS = [
+    {
+        id: 'ice',
+        src: 'audio/ice-zertal.mp3?v=21f203323fe30c95',
+        title: 'ice',
+        artist: 'ZERTAL',
+        album: 'phase',
+        artwork: 'audio/artwork/ice-zertal.jpg',
+        duration: 131.64,
+        lyrics: [
+            { t: 0, text: 'Instrumental intro' },
+            { t: 18, text: 'Cold neon lights drift past the window' },
+            { t: 36, text: 'Sub-bass echoing through the static' },
+            { t: 54, text: 'Frozen reflections in the glass' },
+            { t: 74, text: 'Lost inside the midnight phase' },
+            { t: 94, text: 'Everything slows down to the beat' },
+            { t: 112, text: 'Fading out into the blue' },
+        ],
+    },
+    {
+        id: 'tuffestcolor',
+        src: 'media/tuffestcolor.mp3',
+        title: 'Feeling yummy x righteously',
+        artist: 'Ayesha',
+        album: 'Alternate theme track',
+        artwork: 'audio/artwork/tuffestcolor.jpg',
+        duration: 165,
+        lyrics: [
+            { t: 0, text: 'Preview mashup starting' },
+            { t: 22, text: 'Pink lights flashing on the floor' },
+            { t: 48, text: 'Turn the speakers all the way up' },
+            { t: 74, text: 'Synced lyrics mockup preview' },
+            { t: 102, text: 'Energy rising through the chorus' },
+            { t: 128, text: 'Late night drive on repeat' },
+            { t: 150, text: 'Outro fade' },
+        ],
+    },
 ];
 
 const $ = id => document.getElementById(id);
-const audio = $('kt-audio');
+const audio = $('ku-audio');
 const els = {
-    art: $('kt-art'), title: $('kt-now-title'), meta: $('kt-now-meta'), elapsed: $('kt-elapsed'), duration: $('kt-duration'),
-    seek: $('kt-seek'), play: $('kt-play'), prev: $('kt-prev'), next: $('kt-next'), shuffle: $('kt-shuffle'), repeat: $('kt-repeat'),
-    volume: $('kt-volume'), volumeOut: $('kt-volume-out'), queue: $('kt-queue'), presets: $('kt-presets'), accent: $('kt-accent'),
-    accentReset: $('kt-accent-reset'), vizStyle: $('kt-viz-style'), optViz: $('kt-opt-viz'), optDots: $('kt-opt-dots'), optArt: $('kt-opt-art'),
-    reset: $('kt-reset'), viz: $('kt-viz'), live: $('kt-live')
+    backdropImg: $('ku-backdrop-img'),
+    playlistView: $('ku-playlist-view'),
+    fsView: $('ku-fs-view'),
+    fsGrid: $('ku-fs-grid'),
+    fsQueue: $('ku-fs-queue'),
+    trackCount: $('ku-track-count'),
+    trackList: $('ku-track-list'),
+    queueList: $('ku-queue-list'),
+    queueCount: $('ku-queue-count'),
+    lyricsList: $('ku-lyrics-list'),
+    floatingArt: $('ku-floating-art'),
+    barArt: $('ku-bar-art'),
+    barTitle: $('ku-bar-title'),
+    barArtist: $('ku-bar-artist'),
+    barLike: $('ku-bar-like'),
+    fsArt: $('ku-fs-art'),
+    fsTitle: $('ku-fs-title'),
+    fsArtist: $('ku-fs-artist'),
+    fsLike: $('ku-fs-like'),
+    play: $('ku-play'),
+    fsPlay: $('ku-fs-play'),
+    shuffle: $('ku-shuffle'),
+    fsShuffle: $('ku-fs-shuffle'),
+    qShuffle: $('ku-q-shuffle'),
+    repeat: $('ku-repeat'),
+    fsRepeat: $('ku-fs-repeat'),
+    qRepeat: $('ku-q-repeat'),
+    seek: $('ku-seek'),
+    fsSeek: $('ku-fs-seek'),
+    elapsed: $('ku-elapsed'),
+    duration: $('ku-duration'),
+    fsElapsed: $('ku-fs-elapsed'),
+    fsDuration: $('ku-fs-duration'),
+    volume: $('ku-volume'),
+    fsVolume: $('ku-fs-volume'),
+    fsLyricsToggle: $('ku-fs-lyrics-toggle'),
+    fsQueueToggle: $('ku-fs-queue-toggle'),
+    pinBtn: $('ku-pin-btn'),
+    live: $('ku-live'),
 };
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-let tracks = [];
-let current = 0;
-let shuffle = false;
-let repeat = 'off'; // 'off' | 'all' | 'one'
-let prefs = loadPrefs();
-let audioCtx = null, analyser = null, freq = null, wave = null, vizFrame = 0, seekHeld = false;
+const state = {
+    queue: TRACKS.map(t => t.id),
+    index: 0,
+    shuffle: false,
+    repeat: false,
+    liked: new Set(['ice', 'tuffestcolor']),
+    fullscreen: false,
+    queueOpen: false,
+    pinned: false,
+    lastVol: 0.7,
+    seeking: false,
+};
 
-function loadPrefs() {
-    let saved = {};
-    try {
-        const parsed = JSON.parse(localStorage.getItem(PREFS_KEY));
-        if (parsed && typeof parsed === 'object') saved = parsed;
-    } catch {}
-    const merged = { ...DEFAULTS };
-    if (typeof saved.preset === 'string' && PRESETS[saved.preset]) merged.preset = saved.preset;
-    if (typeof saved.accent === 'string' && /^#[0-9a-f]{6}$/i.test(saved.accent)) merged.accent = saved.accent;
-    for (const key of ['visualizer', 'dots', 'art']) if (typeof saved[key] === 'boolean') merged[key] = saved[key];
-    if (saved.vizStyle === 'bars' || saved.vizStyle === 'wave') merged.vizStyle = saved.vizStyle;
-    return merged;
-}
-function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {} }
+const trackById = id => TRACKS.find(t => t.id === id) || TRACKS[0];
+const currentTrack = () => trackById(state.queue[state.index] || TRACKS[0].id);
 
-function luminance(hex) {
-    const channel = value => { const n = parseInt(value, 16) / 255; return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; };
-    return 0.2126 * channel(hex.slice(1, 3)) + 0.7152 * channel(hex.slice(3, 5)) + 0.0722 * channel(hex.slice(5, 7));
+function formatTime(sec) {
+    if (!Number.isFinite(sec) || sec < 0) return '0:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${String(s).padStart(2, '0')}`;
 }
-function applyPrefs() {
-    const preset = PRESETS[prefs.preset] || PRESETS.midnight;
-    const accent = /^#[0-9a-f]{6}$/i.test(prefs.accent) ? prefs.accent : preset.accent;
-    const root = document.documentElement.style;
-    root.setProperty('--kt-bg', preset.bg); root.setProperty('--kt-panel', preset.panel); root.setProperty('--kt-panel-2', preset.panel2);
-    root.setProperty('--kt-text', preset.text); root.setProperty('--kt-muted', preset.muted); root.setProperty('--kt-line', preset.line);
-    root.setProperty('--kt-accent', accent); root.setProperty('--kt-on-accent', luminance(accent) > 0.34 ? '#111113' : '#ffffff');
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.content = preset.bg;
-    document.body.classList.toggle('kt-dots', prefs.dots);
-    document.body.classList.toggle('kt-show-art', prefs.art);
-    els.viz.hidden = !prefs.visualizer;
-    els.accent.value = accent;
-    els.accentReset.hidden = !prefs.accent;
-    els.vizStyle.value = prefs.vizStyle;
-    els.vizStyle.disabled = !prefs.visualizer;
-    els.optViz.checked = prefs.visualizer; els.optDots.checked = prefs.dots; els.optArt.checked = prefs.art;
-    for (const button of els.presets.children) button.setAttribute('aria-pressed', String(button.dataset.preset === prefs.preset));
-    resizeViz();
-}
-function updatePrefs(patch) { prefs = { ...prefs, ...patch }; savePrefs(); applyPrefs(); }
 
-function formatTime(seconds) {
-    if (!isFinite(seconds) || seconds < 0) return '0:00';
-    const total = Math.floor(seconds);
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+function announce(msg) {
+    if (els.live) els.live.textContent = msg;
 }
-function trackLabel(track) { return track.artist ? `${track.title} — ${track.artist}` : track.title; }
+
+function setSliderFill(input, value, max) {
+    const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+    input.style.setProperty('--pct', `${pct.toFixed(2)}%`);
+}
+
+function syncVolume(v) {
+    const clamped = Math.max(0, Math.min(1, v));
+    audio.volume = clamped;
+    audio.muted = clamped === 0;
+    els.volume.value = String(clamped);
+    els.fsVolume.value = String(clamped);
+    setSliderFill(els.volume, clamped, 1);
+    setSliderFill(els.fsVolume, clamped, 1);
+}
+
+function syncToggles() {
+    for (const btn of [els.shuffle, els.fsShuffle, els.qShuffle]) {
+        btn.classList.toggle('is-active', state.shuffle);
+        btn.setAttribute('aria-pressed', String(state.shuffle));
+    }
+    for (const btn of [els.repeat, els.fsRepeat, els.qRepeat]) {
+        btn.classList.toggle('is-active', state.repeat);
+        btn.setAttribute('aria-pressed', String(state.repeat));
+    }
+    const liked = state.liked.has(currentTrack().id);
+    for (const btn of [els.barLike, els.fsLike]) {
+        btn.classList.toggle('is-liked', liked);
+        btn.setAttribute('aria-pressed', String(liked));
+    }
+    const playing = !audio.paused && !audio.ended;
+    for (const btn of [els.play, els.fsPlay]) {
+        btn.classList.toggle('is-playing', playing);
+        btn.setAttribute('aria-pressed', String(playing));
+        btn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    }
+}
+
+function syncView() {
+    document.body.classList.toggle('is-fullscreen', state.fullscreen);
+    els.playlistView.hidden = state.fullscreen;
+    els.fsView.hidden = !state.fullscreen;
+    els.fsQueue.hidden = !state.queueOpen;
+    els.fsGrid.classList.toggle('has-queue', state.queueOpen);
+    els.fsQueueToggle.classList.toggle('is-active', state.queueOpen);
+    els.fsQueueToggle.setAttribute('aria-pressed', String(state.queueOpen));
+    els.fsLyricsToggle.classList.toggle('is-active', true);
+}
+
+function openFullscreen(withQueue = false) {
+    state.fullscreen = true;
+    state.queueOpen = withQueue;
+    syncView();
+}
+
+function closeFullscreen() {
+    state.fullscreen = false;
+    syncView();
+}
+
+function renderLyrics() {
+    const track = currentTrack();
+    const frag = document.createDocumentFragment();
+    track.lyrics.forEach((line, i) => {
+        const div = document.createElement('div');
+        div.className = 'ku-lyric-line';
+        div.dataset.idx = String(i);
+        div.dataset.time = String(line.t);
+        div.textContent = line.text;
+        div.addEventListener('click', () => {
+            audio.currentTime = Math.min(line.t, audio.duration || track.duration);
+            updateProgress();
+            void playCurrent();
+        });
+        frag.append(div);
+    });
+    els.lyricsList.replaceChildren(frag);
+    highlightActiveLyric(audio.currentTime || 0);
+}
+
+function highlightActiveLyric(time) {
+    const track = currentTrack();
+    let active = 0;
+    for (let i = 0; i < track.lyrics.length; i++) {
+        if (time >= track.lyrics[i].t) active = i;
+    }
+    const nodes = els.lyricsList.children;
+    for (let i = 0; i < nodes.length; i++) {
+        const dist = Math.abs(i - active);
+        nodes[i].classList.toggle('is-active', dist === 0);
+        nodes[i].classList.toggle('is-near', dist === 1);
+        nodes[i].classList.toggle('is-far', dist >= 3);
+    }
+}
+
+function renderTrackList() {
+    const activeId = currentTrack().id;
+    els.trackCount.textContent = `${TRACKS.length} ${TRACKS.length === 1 ? 'track' : 'tracks'}`;
+    const frag = document.createDocumentFragment();
+    for (const track of TRACKS) {
+        const li = document.createElement('li');
+        li.className = `ku-track-row${track.id === activeId ? ' is-active' : ''}`;
+
+        const main = document.createElement('button');
+        main.type = 'button';
+        main.className = 'ku-track-main';
+        main.innerHTML = `<img class="ku-track-thumb" src="${track.artwork}" alt="${track.title} cover">`;
+        const copy = document.createElement('span');
+        copy.className = 'ku-track-copy';
+        const title = document.createElement('span');
+        title.className = 'ku-track-title';
+        title.textContent = track.title;
+        const sub = document.createElement('span');
+        sub.className = 'ku-track-sub';
+        sub.textContent = `${track.artist} · ${track.album} · ${formatTime(track.duration)}`;
+        copy.append(title, sub);
+        main.append(copy);
+        main.addEventListener('click', () => {
+            const qIdx = state.queue.indexOf(track.id);
+            if (qIdx >= 0) {
+                loadTrack(qIdx, true);
+            } else {
+                state.queue.push(track.id);
+                loadTrack(state.queue.length - 1, true);
+            }
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'ku-track-actions';
+
+        const playNextBtn = document.createElement('button');
+        playNextBtn.type = 'button';
+        playNextBtn.className = 'ku-row-btn';
+        playNextBtn.title = 'Play next';
+        playNextBtn.setAttribute('aria-label', `Play ${track.title} next`);
+        playNextBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 9 6-9 6z" fill="currentColor" stroke="none"/><path d="M18 6v12"/></svg>';
+        playNextBtn.addEventListener('click', () => {
+            state.queue.splice(state.index + 1, 0, track.id);
+            renderQueue();
+            announce(`Added ${track.title} to play next`);
+        });
+
+        const addQBtn = document.createElement('button');
+        addQBtn.type = 'button';
+        addQBtn.className = 'ku-row-btn';
+        addQBtn.title = 'Add to queue';
+        addQBtn.setAttribute('aria-label', `Add ${track.title} to queue`);
+        addQBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h8M19 15v6M16 18h6"/></svg>';
+        addQBtn.addEventListener('click', () => {
+            state.queue.push(track.id);
+            renderQueue();
+            announce(`Added ${track.title} to queue`);
+        });
+
+        actions.append(playNextBtn, addQBtn);
+        li.append(main, actions);
+        frag.append(li);
+    }
+    els.trackList.replaceChildren(frag);
+}
 
 function renderQueue() {
-    els.queue.replaceChildren(...tracks.map((track, index) => {
-        const item = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button'; button.dataset.index = String(index);
-        if (index === current) button.setAttribute('aria-current', 'true');
-        const number = document.createElement('span'); number.className = 'kt-queue-index'; number.setAttribute('aria-hidden', 'true');
-        number.textContent = index === current ? '▶' : String(index + 1).padStart(2, '0');
+    els.queueCount.textContent = `${state.queue.length} ${state.queue.length === 1 ? 'track' : 'tracks'} in queue`;
+    const frag = document.createDocumentFragment();
+    state.queue.forEach((id, i) => {
+        const track = trackById(id);
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `ku-queue-item${i === state.index ? ' is-active' : ''}`;
+        btn.innerHTML = `<span class="ku-queue-handle" aria-hidden="true"></span><img src="${track.artwork}" alt="">`;
         const copy = document.createElement('span');
-        const title = document.createElement('span'); title.className = 'kt-queue-title'; title.textContent = track.title;
-        const artist = document.createElement('span'); artist.className = 'kt-queue-artist'; artist.textContent = track.artist || 'Unknown artist';
-        copy.append(title, artist);
-        button.append(number, copy);
-        button.setAttribute('aria-label', `Play ${trackLabel(track)}`);
-        item.append(button);
-        return item;
-    }));
+        copy.className = 'ku-queue-item-copy';
+        const title = document.createElement('span');
+        title.className = 'ku-queue-item-title';
+        title.textContent = track.title;
+        const meta = document.createElement('span');
+        meta.className = 'ku-queue-item-meta';
+        meta.textContent = `${formatTime(track.duration)} · ${track.artist}`;
+        copy.append(title, meta);
+        btn.append(copy);
+        btn.addEventListener('click', () => loadTrack(i, true));
+        li.append(btn);
+        frag.append(li);
+    });
+    els.queueList.replaceChildren(frag);
 }
 
-// --- Playback -----------------------------------------------------------------
-function syncPlayButton() {
-    const playing = !audio.paused && !audio.ended;
-    els.play.classList.toggle('is-playing', playing);
-    els.play.setAttribute('aria-pressed', String(playing));
-    els.play.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    els.play.title = playing ? 'Pause' : 'Play';
-}
-function syncTransport() {
-    els.shuffle.setAttribute('aria-pressed', String(shuffle));
-    const repeatLabel = repeat === 'off' ? 'Repeat: off' : repeat === 'all' ? 'Repeat: all' : 'Repeat: one';
-    els.repeat.setAttribute('aria-pressed', String(repeat !== 'off'));
-    els.repeat.dataset.mode = repeat;
-    els.repeat.setAttribute('aria-label', `${repeatLabel} (click to change)`);
-    els.repeat.title = repeatLabel;
-}
-function loadTrack(index, play = false) {
-    if (!tracks.length) return;
-    current = (index + tracks.length) % tracks.length;
-    const track = tracks[current];
-    audio.src = track.src;
-    els.title.textContent = track.title;
-    els.meta.textContent = [track.artist, track.album].filter(Boolean).join(' · ');
-    els.art.src = track.artwork || DEFAULT_ART;
-    els.art.alt = `${track.title} artwork`;
-    els.seek.value = '0'; els.elapsed.textContent = '0:00'; els.duration.textContent = '0:00';
-    document.title = `${track.title} — kYuutube`;
+function updateTrackUI() {
+    const track = currentTrack();
+    const art = track.artwork || DEFAULT_ART;
+    els.barArt.src = art;
+    els.fsArt.src = art;
+    els.floatingArt.src = art;
+    els.backdropImg.style.backgroundImage = `url('${art}')`;
+    els.barTitle.textContent = track.title;
+    els.barArtist.textContent = track.artist;
+    els.fsTitle.textContent = track.title;
+    els.fsArtist.textContent = track.artist;
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : track.duration;
+    els.duration.textContent = formatTime(dur);
+    els.fsDuration.textContent = formatTime(dur);
+    renderTrackList();
     renderQueue();
-    if (play) void playTrack();
+    renderLyrics();
+    syncToggles();
 }
-async function ensureGraph() {
-    if (audioCtx) { if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {}); return; }
-    const Engine = window.AudioContext || window.webkitAudioContext;
-    if (!Engine) return;
-    try {
-        audioCtx = new Engine();
-        const source = audioCtx.createMediaElementSource(audio);
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
-        freq = new Uint8Array(analyser.frequencyBinCount);
-        wave = new Uint8Array(analyser.fftSize);
-        source.connect(analyser); analyser.connect(audioCtx.destination);
-        if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
-    } catch { analyser = null; }
+
+function loadTrack(queueIndex, autoPlay = false) {
+    state.index = ((queueIndex % state.queue.length) + state.queue.length) % state.queue.length;
+    const track = currentTrack();
+    if (audio.src !== new URL(track.src, document.baseURI).href) {
+        audio.src = track.src;
+        audio.load();
+    } else if (autoPlay) {
+        audio.currentTime = 0;
+    }
+    updateTrackUI();
+    updateProgress();
+    if (autoPlay) void playCurrent();
 }
-async function playTrack() {
+
+async function playCurrent() {
     try {
-        await ensureGraph();
         await audio.play();
-    } catch (error) {
-        els.live.textContent = error?.name === 'NotAllowedError'
-            ? 'Your browser blocked playback. Press play to listen.'
-            : 'This track could not be played. Press play to retry.';
+    } catch {
+        // Browser autoplay or missing gesture; keep UI honest.
     }
-}
-function stepTrack(direction, auto = false) {
-    if (!tracks.length) return;
-    const wraps = repeat === 'off' && !shuffle;
-    if (auto && wraps && current + direction < 0) { audio.currentTime = 0; syncPlayButton(); return; }
-    if (auto && wraps && current + direction >= tracks.length) {
-        audio.pause(); audio.currentTime = 0; syncPlayButton(); els.live.textContent = 'Queue finished.';
-        return;
-    }
-    let next;
-    if (shuffle && tracks.length > 1) {
-        do { next = Math.floor(Math.random() * tracks.length); } while (next === current);
-    } else next = (current + direction + tracks.length) % tracks.length;
-    loadTrack(next, true);
+    syncToggles();
 }
 
-audio.addEventListener('play', () => { syncPlayButton(); syncViz(); });
-audio.addEventListener('pause', () => { syncPlayButton(); syncViz(); });
-audio.addEventListener('ended', () => { syncPlayButton(); stepTrack(1, true); });
-audio.addEventListener('error', () => { els.live.textContent = 'This track could not be loaded.'; syncPlayButton(); });
+function togglePlay() {
+    if (audio.paused) void playCurrent();
+    else audio.pause();
+    syncToggles();
+}
+
+function stepTrack(delta) {
+    if (state.queue.length === 0) return;
+    if (state.shuffle && state.queue.length > 1) {
+        let next = state.index;
+        while (next === state.index) next = Math.floor(Math.random() * state.queue.length);
+        loadTrack(next, true);
+        return;
+    }
+    loadTrack(state.index + delta, true);
+}
+
+function updateProgress() {
+    if (state.seeking) return;
+    const track = currentTrack();
+    const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : track.duration;
+    const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+    els.seek.value = String(pct);
+    els.fsSeek.value = String(pct);
+    setSliderFill(els.seek, pct, 100);
+    setSliderFill(els.fsSeek, pct, 100);
+    els.elapsed.textContent = formatTime(cur);
+    els.fsElapsed.textContent = formatTime(cur);
+    els.duration.textContent = formatTime(dur);
+    els.fsDuration.textContent = formatTime(dur);
+    highlightActiveLyric(cur);
+}
+
+function wireSeek(input) {
+    input.addEventListener('input', () => {
+        state.seeking = true;
+        const pct = Number(input.value);
+        setSliderFill(els.seek, pct, 100);
+        setSliderFill(els.fsSeek, pct, 100);
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : currentTrack().duration;
+        const t = (pct / 100) * dur;
+        els.elapsed.textContent = formatTime(t);
+        els.fsElapsed.textContent = formatTime(t);
+        highlightActiveLyric(t);
+    });
+    input.addEventListener('change', () => {
+        const pct = Number(input.value);
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : currentTrack().duration;
+        audio.currentTime = (pct / 100) * dur;
+        state.seeking = false;
+        updateProgress();
+    });
+}
+
+function wireLike(btn) {
+    btn.addEventListener('click', () => {
+        const id = currentTrack().id;
+        if (state.liked.has(id)) state.liked.delete(id);
+        else state.liked.add(id);
+        syncToggles();
+    });
+}
+
+function toggleShuffle() { state.shuffle = !state.shuffle; syncToggles(); }
+function toggleRepeat() { state.repeat = !state.repeat; syncToggles(); }
+function toggleMute() {
+    if (audio.muted || audio.volume === 0) syncVolume(state.lastVol || 0.7);
+    else { state.lastVol = audio.volume; syncVolume(0); }
+}
+
+// Event bindings
+els.play.addEventListener('click', togglePlay);
+els.fsPlay.addEventListener('click', togglePlay);
+$('ku-prev').addEventListener('click', () => stepTrack(-1));
+$('ku-fs-prev').addEventListener('click', () => stepTrack(-1));
+$('ku-next').addEventListener('click', () => stepTrack(1));
+$('ku-fs-next').addEventListener('click', () => stepTrack(1));
+[els.shuffle, els.fsShuffle, els.qShuffle].forEach(b => b.addEventListener('click', toggleShuffle));
+[els.repeat, els.fsRepeat, els.qRepeat].forEach(b => b.addEventListener('click', toggleRepeat));
+[$('ku-mute'), $('ku-fs-mute')].forEach(b => b.addEventListener('click', toggleMute));
+[els.volume, els.fsVolume].forEach(inp => inp.addEventListener('input', () => {
+    const v = Number(inp.value);
+    if (v > 0) state.lastVol = v;
+    syncVolume(v);
+}));
+wireSeek(els.seek);
+wireSeek(els.fsSeek);
+wireLike(els.barLike);
+wireLike(els.fsLike);
+
+// View transitions (Playlist -> Fullscreen -> Fullscreen + Queue)
+$('ku-open-fs-art').addEventListener('click', () => openFullscreen(false));
+$('ku-floating-open').addEventListener('click', () => openFullscreen(false));
+$('ku-open-lyrics').addEventListener('click', () => openFullscreen(false));
+$('ku-open-queue').addEventListener('click', () => openFullscreen(true));
+$('ku-fs-close').addEventListener('click', closeFullscreen);
+$('ku-win-min').addEventListener('click', closeFullscreen);
+$('ku-win-max').addEventListener('click', () => {
+    if (state.fullscreen) closeFullscreen();
+    else openFullscreen(false);
+});
+els.fsQueueToggle.addEventListener('click', () => {
+    state.queueOpen = !state.queueOpen;
+    syncView();
+});
+els.fsLyricsToggle.addEventListener('click', () => {
+    if (state.queueOpen) { state.queueOpen = false; syncView(); }
+});
+
+// Playlist hero buttons
+$('ku-play-all').addEventListener('click', () => {
+    state.queue = TRACKS.map(t => t.id);
+    loadTrack(0, true);
+});
+$('ku-shuffle-all').addEventListener('click', () => {
+    state.shuffle = true;
+    state.queue = [...TRACKS.map(t => t.id)].sort(() => Math.random() - 0.5);
+    loadTrack(0, true);
+});
+$('ku-add-all').addEventListener('click', () => {
+    state.queue.push(...TRACKS.map(t => t.id));
+    renderQueue();
+    announce('Added all tracks to queue');
+});
+els.pinBtn.addEventListener('click', () => {
+    state.pinned = !state.pinned;
+    els.pinBtn.classList.toggle('is-active', state.pinned);
+    els.pinBtn.setAttribute('aria-pressed', String(state.pinned));
+});
+$('ku-q-clear').addEventListener('click', () => {
+    state.queue = TRACKS.map(t => t.id);
+    state.index = 0;
+    loadTrack(0, false);
+});
+
+// Audio lifecycle
+audio.addEventListener('play', syncToggles);
+audio.addEventListener('pause', syncToggles);
+audio.addEventListener('timeupdate', updateProgress);
 audio.addEventListener('loadedmetadata', () => {
-    els.duration.textContent = formatTime(audio.duration);
-    els.seek.max = String(isFinite(audio.duration) ? Math.max(1, audio.duration) : 1);
-});
-audio.addEventListener('timeupdate', () => {
-    if (seekHeld) return;
-    els.seek.value = String(audio.currentTime || 0);
-    els.elapsed.textContent = formatTime(audio.currentTime);
-});
-audio.addEventListener('volumechange', () => {
-    const percent = Math.round(audio.volume * 100);
-    els.volume.value = String(percent); els.volumeOut.textContent = `${percent}%`;
-});
-els.art.addEventListener('error', () => { if (els.art.getAttribute('src') !== DEFAULT_ART) els.art.src = DEFAULT_ART; });
-els.play.addEventListener('click', () => { if (audio.paused || audio.ended) void playTrack(); else audio.pause(); });
-els.prev.addEventListener('click', () => { if (audio.currentTime > 3) { audio.currentTime = 0; return; } stepTrack(-1); });
-els.next.addEventListener('click', () => stepTrack(1));
-els.shuffle.addEventListener('click', () => { shuffle = !shuffle; syncTransport(); els.live.textContent = shuffle ? 'Shuffle on.' : 'Shuffle off.'; });
-els.repeat.addEventListener('click', () => {
-    repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
-    audio.loop = repeat === 'one';
-    syncTransport(); els.live.textContent = `Repeat ${repeat}.`;
-});
-els.queue.addEventListener('click', event => {
-    const button = event.target.closest('button[data-index]');
-    if (!button) return;
-    const index = Number(button.dataset.index);
-    if (index === current) { if (audio.paused) void playTrack(); else audio.pause(); return; }
-    loadTrack(index, true);
-});
-els.seek.addEventListener('pointerdown', () => { seekHeld = true; });
-els.seek.addEventListener('input', () => {
-    const value = Number(els.seek.value);
-    els.elapsed.textContent = formatTime(value);
-    if (!seekHeld && isFinite(audio.duration)) audio.currentTime = value;
-});
-function releaseSeek() {
-    if (!seekHeld) return;
-    seekHeld = false;
-    if (isFinite(audio.duration)) audio.currentTime = Number(els.seek.value);
-}
-window.addEventListener('pointerup', releaseSeek);
-window.addEventListener('pointercancel', releaseSeek);
-els.seek.addEventListener('change', () => { if (seekHeld) releaseSeek(); });
-els.volume.addEventListener('input', () => { audio.volume = Math.min(1, Math.max(0, Number(els.volume.value) / 100)); });
-window.addEventListener('keydown', event => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target instanceof Element && event.target.closest('input, select, textarea, button, a')) return;
-    if (event.key === ' ') { event.preventDefault(); els.play.click(); }
-    else if (event.key === 'ArrowRight' && isFinite(audio.duration)) { audio.currentTime = Math.min(audio.duration, audio.currentTime + 5); }
-    else if (event.key === 'ArrowLeft' && isFinite(audio.duration)) { audio.currentTime = Math.max(0, audio.currentTime - 5); }
-});
-
-// --- Visualizer ---------------------------------------------------------------
-// The animation loop only runs while audio is playing, the canvas is visible and
-// motion is allowed; otherwise a single idle frame is painted and the loop stops.
-function vizActive() {
-    return !!analyser && !els.viz.hidden && !audio.paused && !audio.ended && !document.hidden && !reducedMotion.matches;
-}
-function resizeViz() {
-    if (!els.viz) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = Math.max(1, Math.round((els.viz.clientWidth || 300) * dpr));
-    const height = Math.max(1, Math.round((els.viz.clientHeight || 72) * dpr));
-    if (els.viz.width !== width || els.viz.height !== height) { els.viz.width = width; els.viz.height = height; }
-    els.viz.dataset.dpr = String(dpr);
-    drawViz();
-}
-function drawViz() {
-    const canvas = els.viz, context = canvas.getContext('2d');
-    if (!context || els.viz.hidden) return;
-    const dpr = Number(canvas.dataset.dpr) || 1, width = canvas.width, height = canvas.height;
-    context.clearRect(0, 0, width, height);
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--kt-accent').trim() || '#c6c6da';
-    const active = !!analyser && !audio.paused && !audio.ended;
-    if (active && prefs.vizStyle === 'wave') {
-        analyser.getByteTimeDomainData(wave);
-        context.lineWidth = 2 * dpr; context.strokeStyle = accent; context.lineJoin = 'round'; context.beginPath();
-        const total = 140;
-        for (let i = 0; i <= total; i += 1) {
-            const sample = wave[Math.min(wave.length - 1, Math.floor(i / total * (wave.length - 1)))];
-            const x = (i / total) * width, y = height / 2 + ((sample - 128) / 128) * height * 0.42;
-            if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
-        }
-        context.stroke();
-        return;
+    const track = currentTrack();
+    if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        track.duration = audio.duration;
+        renderTrackList();
+        renderQueue();
     }
-    const bars = 36, gap = Math.max(2 * dpr, width * 0.007), barWidth = (width - gap * (bars - 1)) / bars;
-    if (active) analyser.getByteFrequencyData(freq);
-    context.fillStyle = accent;
-    for (let i = 0; i < bars; i += 1) {
-        const value = active ? freq[Math.floor((i / bars) ** 1.6 * freq.length * 0.72)] / 255 : 0;
-        const barHeight = Math.max(3 * dpr, value * height * 0.92);
-        const x = i * (barWidth + gap), y = height - barHeight, radius = Math.min(barWidth / 2, 3 * dpr);
-        context.globalAlpha = active ? 0.55 + value * 0.45 : 0.3;
-        context.beginPath();
-        if (context.roundRect) context.roundRect(x, y, barWidth, barHeight, [radius, radius, 0, 0]);
-        else context.rect(x, y, barWidth, barHeight);
-        context.fill();
-    }
-    context.globalAlpha = 1;
-}
-function vizLoop() {
-    vizFrame = 0;
-    if (!vizActive()) { drawViz(); return; }
-    drawViz();
-    vizFrame = requestAnimationFrame(vizLoop);
-}
-function syncViz() {
-    if (vizFrame) { cancelAnimationFrame(vizFrame); vizFrame = 0; }
-    if (vizActive()) vizFrame = requestAnimationFrame(vizLoop);
-    else drawViz();
-}
-document.addEventListener('visibilitychange', syncViz);
-window.addEventListener('resize', resizeViz, { passive: true });
-reducedMotion.addEventListener?.('change', syncViz);
-if ('ResizeObserver' in window) new ResizeObserver(resizeViz).observe(els.viz.parentElement);
+    updateProgress();
+});
+audio.addEventListener('ended', () => {
+    if (state.repeat) { audio.currentTime = 0; void playCurrent(); }
+    else stepTrack(1);
+});
 
-// --- Customization controls ---------------------------------------------------
-for (const [key, preset] of Object.entries(PRESETS)) {
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = 'kt-preset'; button.dataset.preset = key;
-    button.setAttribute('aria-pressed', 'false');
-    const swatch = document.createElement('span'); swatch.className = 'kt-swatch'; swatch.setAttribute('aria-hidden', 'true');
-    swatch.style.background = `linear-gradient(135deg, ${preset.bg} 0 48%, ${preset.accent} 48%)`;
-    button.append(swatch, document.createTextNode(preset.label));
-    button.addEventListener('click', () => { updatePrefs({ preset: key, accent: '' }); els.live.textContent = `${preset.label} theme applied.`; });
-    els.presets.append(button);
-}
-els.accent.addEventListener('input', () => updatePrefs({ accent: els.accent.value }));
-els.accentReset.addEventListener('click', () => updatePrefs({ accent: '' }));
-els.vizStyle.addEventListener('change', () => { updatePrefs({ vizStyle: els.vizStyle.value }); syncViz(); });
-els.optViz.addEventListener('change', () => { updatePrefs({ visualizer: els.optViz.checked }); syncViz(); });
-els.optDots.addEventListener('change', () => updatePrefs({ dots: els.optDots.checked }));
-els.optArt.addEventListener('change', () => updatePrefs({ art: els.optArt.checked }));
-els.reset.addEventListener('click', () => { prefs = { ...DEFAULTS }; savePrefs(); applyPrefs(); syncViz(); els.live.textContent = 'Customization reset to defaults.'; });
+// Keyboard shortcuts
+window.addEventListener('keydown', e => {
+    if (e.target.closest('input, button, a')) return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'Escape' && state.fullscreen) closeFullscreen();
+});
 
-// --- Boot ---------------------------------------------------------------------
-async function loadLibrary() {
-    try {
-        const response = await fetch('audio/library.json', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Library unavailable');
-        const library = await response.json();
-        const listed = Array.isArray(library.tracks) ? library.tracks.filter(track =>
-            track && typeof track.src === 'string' && track.src.startsWith('audio/') && typeof track.title === 'string') : [];
-        if (!listed.length) return FALLBACK_TRACKS;
-        return [...listed, ...EXTRA_TRACKS];
-    } catch { return FALLBACK_TRACKS; }
-}
-
-function isEmbedded() {
-    try { return window.self !== window.top; } catch { return true; }
-}
-
-async function start() {
-    if (isEmbedded()) {
-        document.body.classList.add('kt-embedded');
-        for (const link of document.querySelectorAll('a[href^="index.html"]')) {
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-        }
-    }
-    audio.volume = 0.6;
-    applyPrefs(); syncTransport(); syncPlayButton();
-    tracks = await loadLibrary();
-    audio.loop = false;
-    loadTrack(0);
-    resizeViz();
-}
-void start();
+// Initial mount
+syncVolume(0.7);
+loadTrack(0, false);
+syncView();

@@ -87,7 +87,7 @@ function animateMorph(trigger, panel, dialog, closing) {
         animations.push(clone.animate(morphFrames(fromRect, toRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
     }
     animations.push(panel.animate(morphFrames(sourceRect, targetRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
-    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-preview, .project-repository-link, .project-dialog-close')) {
+    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-actions, .project-repository-link, .project-preview-link, .project-dialog-close')) {
         animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 100 : 180, delay: closing ? 0 : 100, fill: 'both' }));
     }
     const finished = Promise.allSettled(animations.map(animation => animation.finished)).finally(() => {
@@ -115,24 +115,22 @@ async function openProject(project, trigger) {
     const paragraphs = Array.isArray(project.description) ? project.description : project.description.split(/\n\s*\n/);
     paragraphs.filter(Boolean).forEach(paragraph => description.append(element('p', '', paragraph)));
     content.append(art, title, meta, description);
-    if (safeRelativePath(project.preview)) {
-        const preview = element('div', 'project-dialog-preview');
-        const frame = element('iframe', 'project-preview-frame');
-        frame.src = project.preview;
-        frame.title = `${project.name} preview`;
-        frame.loading = 'lazy';
-        const previewLink = element('a', 'project-preview-link', 'Open full preview ↗');
-        previewLink.href = project.preview;
-        previewLink.target = '_blank';
-        previewLink.rel = 'noopener noreferrer';
-        preview.append(frame, previewLink);
-        content.append(preview);
-    }
+    const actions = element('div', 'project-dialog-actions');
     if (!project.local && typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url)) {
         const repository = element('a', 'project-repository-link'); repository.href = project.url; repository.target = '_blank'; repository.rel = 'noopener noreferrer';
         const ink = element('span', 'link-ink', 'View on GitHub '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); repository.append(ink);
-        content.append(repository);
+        actions.append(repository);
     }
+    if (safeRelativePath(project.preview)) {
+        const previewLink = element('a', 'project-preview-link');
+        previewLink.href = project.preview;
+        previewLink.target = '_blank';
+        previewLink.rel = 'noopener noreferrer';
+        previewLink.setAttribute('aria-label', `Open ${project.name} UI mockup preview`);
+        const ink = element('span', 'link-ink', 'Preview '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); previewLink.append(ink);
+        actions.append(previewLink);
+    }
+    if (actions.children.length) content.append(actions);
     const close = element('button', 'project-dialog-close'); close.type = 'button'; close.autofocus = true; close.setAttribute('aria-label', 'Close project details');
     close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
     panel.append(handle, content, close); dialog.append(panel); document.body.append(dialog);

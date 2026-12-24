@@ -683,12 +683,12 @@ window.addEventListener('keydown', event => {
     revealTheme();
     if (alternateTheme) {
         audioTitle.textContent = 'Feeling yummy x righteously — Ayesha';
-        audioTitle.title = audioTitle.textContent; audioArt.src = 'audio/default-cover.svg';
+        audioTitle.title = audioTitle.textContent; audioArt.src = 'audio/artwork/tuffestcolor.jpg';
         audio.src = 'media/tuffestcolor.mp3'; audio.loop = true; audio.load();
     } else {
         audio.loop = false;
         if (audioTracks.length) setTrack(trackIndex);
-        else { audioTitle.textContent = 'ice — ZERTAL'; audioTitle.title = audioTitle.textContent; audio.src = 'audio/ice-zertal.mp3?v=21f203323fe30c95'; audio.load(); }
+        else { audioTitle.textContent = 'ice — ZERTAL'; audioTitle.title = audioTitle.textContent; audioArt.src = 'audio/artwork/ice-zertal.jpg'; audio.src = 'audio/ice-zertal.mp3?v=21f203323fe30c95'; audio.load(); }
     }
     audioEnergy = 0;
     userPaused = false; audioBusy = false; void startPlayback(true);
@@ -755,7 +755,7 @@ document.addEventListener('focusin', event => {
 // keep one cached import so the click handler can await it only when it has not run yet.
 let projectModulePromise;
 function loadProjectDialogs() {
-    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-3').then(module => module.projectsReady).catch(error => {
+    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-5').then(module => module.projectsReady).catch(error => {
         projectModulePromise = null;
         throw error;
     });

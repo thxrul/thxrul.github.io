@@ -2,15 +2,14 @@
   {
     "id": "kYuutube",
     "name": "kYuutube",
-    "language": "Local app",
+    "language": "Rust / Tauri",
     "symbol": "kY",
     "status": "Music player",
     "featured": true,
-    "local": true,
+    "url": "https://github.com/thxrul/kYuutube",
     "preview": "kyuutube.html",
     "description": [
-      "A local music player app that lives on my drive instead of on GitHub. It plays your own music files and lets you restyle the player how you like it.",
-      "This website has a frontend-only version of its main features: a music player driven by the site's audio library, plus customization options for accent colour, theme, background and visualizer. It runs entirely in the browser with no backend."
+      "Native desktop YouTube Music player in development built with Rust, Tauri, and libmpv audio playback, featuring custom playlists, synced LRCLIB lyrics, and a Material-inspired UI."
     ]
   },
   {
