@@ -1,12 +1,21 @@
-// Public GitHub data supplies membership; the hand-edited file supplies overrides.
+// projects.json is authoritative for membership and order.
+// Public GitHub data only enriches listed GitHub entries when fields are missing.
 const cacheKey = 'thxrul-public-repositories-v1', maxAge = 15 * 60 * 1000;
-const symbols = { JavaScript:'JS', TypeScript:'TS', Python:'Py', Java:'Jv', Go:'Go', Rust:'Rs', HTML:'<>', CSS:'#', Shell:'$_', C:'C', 'C++':'C+' };
 function valid(repos) {
     return Array.isArray(repos) && repos.every(repo => typeof repo.name === 'string' &&
         /^https:\/\/github\.com\/thxrul\/[^/]+$/i.test(repo.html_url) && !repo.private &&
         (repo.description == null || typeof repo.description === 'string') && (repo.language == null || typeof repo.language === 'string'));
 }
+function needsEnrichment(project) {
+    if (project.local || !project.url) return false;
+    const hasDescription = Array.isArray(project.description)
+        ? project.description.some(Boolean)
+        : typeof project.description === 'string' && project.description.trim().length > 0;
+    return !project.language || !hasDescription;
+}
 export async function publicProjects(manual) {
+    if (!Array.isArray(manual) || !manual.length) return [];
+    if (!manual.some(needsEnrichment)) return manual;
     let cache;
     try { const saved = JSON.parse(localStorage.getItem(cacheKey)); if (saved && valid(saved.repos)) cache = saved; } catch {}
     let repos = cache?.repos;
@@ -27,9 +36,19 @@ export async function publicProjects(manual) {
         finally { clearTimeout(timeout); }
     }
     if (!repos?.length) return manual;
-    const overrides = new Map(manual.map(project => [project.id.toLowerCase(), project]));
-    return repos.map(repo => {
-        const saved = overrides.get(repo.name.toLowerCase());
-        return saved || { id: repo.name, name: repo.name, url: repo.html_url, language: repo.language || (repo.fork ? 'Fork' : 'Repository'), symbol: symbols[repo.language] || '</>', description: repo.description || 'A public repository on my GitHub.', ...(repo.archived ? {status:'Archived'} : {}) };
+    const byName = new Map(repos.map(repo => [repo.name.toLowerCase(), repo]));
+    return manual.map(project => {
+        if (project.local || !project.url) return project;
+        const repo = byName.get(project.id.toLowerCase());
+        if (!repo) return project;
+        const hasDescription = Array.isArray(project.description)
+            ? project.description.some(Boolean)
+            : typeof project.description === 'string' && project.description.trim().length > 0;
+        return {
+            ...project,
+            language: project.language || repo.language || (repo.fork ? 'Fork' : 'Repository'),
+            description: hasDescription ? project.description : (repo.description || 'A public repository on my GitHub.'),
+            ...(repo.archived && !project.status ? { status: 'Archived' } : {})
+        };
     });
 }

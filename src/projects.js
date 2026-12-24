@@ -18,14 +18,30 @@ function element(tag, className, text) {
     if (text !== undefined) node.textContent = text;
     return node;
 }
+function safeRelativePath(value) {
+    return typeof value === 'string' &&
+        value.length > 0 &&
+        !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value) &&
+        !value.startsWith('/') &&
+        !value.split(/[\\/]/).includes('..');
+}
 function validProjects(data) {
-    return Array.isArray(data) && data.length > 0 && data.every(project =>
-        ['id', 'name', 'language', 'symbol', 'url'].every(key => typeof project[key] === 'string') &&
-        /^https:\/\/github\.com\//.test(project.url) &&
-        (typeof project.description === 'string' || Array.isArray(project.description) && project.description.every(p => typeof p === 'string'))
-    ) && new Set(data.map(project => project.id)).size === data.length;
+    return Array.isArray(data) && data.length > 0 && data.every(project => {
+        if (!project || typeof project !== 'object') return false;
+        if (!['id', 'name', 'language', 'symbol'].every(key => typeof project[key] === 'string' && project[key].trim().length > 0)) return false;
+        if (project.featured !== undefined && typeof project.featured !== 'boolean') return false;
+        if (project.local !== undefined && typeof project.local !== 'boolean') return false;
+        if (project.status !== undefined && typeof project.status !== 'string') return false;
+        if (project.preview !== undefined && !safeRelativePath(project.preview)) return false;
+        const validDescription = typeof project.description === 'string' ||
+            (Array.isArray(project.description) && project.description.every(p => typeof p === 'string'));
+        if (!validDescription) return false;
+        if (project.local) return safeRelativePath(project.preview);
+        return typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url);
+    }) && new Set(data.map(project => project.id)).size === data.length;
 }
 function metadata(project) { return project.language + (project.status ? ` · ${project.status}` : ''); }
+function safeId(value) { return String(value).replace(/[^a-zA-Z0-9_-]/g, '-'); }
 
 // Apple physics: rubber-banding resistance for edge overshoot
 function rubberband(overshoot, dimension = 500, constant = 0.55) {
@@ -58,8 +74,9 @@ function animateMorph(trigger, panel, dialog, closing) {
         ['.project-trigger-meta', '.project-dialog-meta'],
     ].map(([source, target]) => {
         const from = trigger.querySelector(source), to = panel.querySelector(target);
+        if (!from || !to) return null;
         return { to, fromRect: from.getBoundingClientRect(), toRect: to.getBoundingClientRect() };
-    });
+    }).filter(Boolean);
     for (const { to, fromRect, toRect } of shared) {
         if (!fromRect.width || !fromRect.height || !toRect.width || !toRect.height) continue;
         const clone = to.cloneNode(true);
@@ -70,7 +87,7 @@ function animateMorph(trigger, panel, dialog, closing) {
         animations.push(clone.animate(morphFrames(fromRect, toRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
     }
     animations.push(panel.animate(morphFrames(sourceRect, targetRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
-    for (const node of panel.querySelectorAll('.project-dialog-description, .project-repository-link, .project-dialog-close')) {
+    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-preview, .project-repository-link, .project-dialog-close')) {
         animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 100 : 180, delay: closing ? 0 : 100, fill: 'both' }));
     }
     const finished = Promise.allSettled(animations.map(animation => animation.finished)).finally(() => {
@@ -87,7 +104,8 @@ async function openProject(project, trigger) {
     const panel = element('div', 'project-dialog-panel');
     const handle = element('div', 'project-dialog-handle'); handle.setAttribute('aria-hidden', 'true');
     const content = element('div', 'project-dialog-scroll');
-    const titleId = `project-dialog-title-${project.id}`, descriptionId = `project-dialog-description-${project.id}`;
+    const slug = safeId(project.id);
+    const titleId = `project-dialog-title-${slug}`, descriptionId = `project-dialog-description-${slug}`;
     dialog.setAttribute('aria-labelledby', titleId); dialog.setAttribute('aria-describedby', descriptionId);
     const art = element('div', 'project-dialog-art');
     const symbol = element('span', 'project-symbol project-symbol-large', project.symbol); symbol.setAttribute('aria-hidden', 'true'); art.append(symbol);
@@ -96,9 +114,25 @@ async function openProject(project, trigger) {
     const description = element('div', 'project-dialog-description'); description.id = descriptionId;
     const paragraphs = Array.isArray(project.description) ? project.description : project.description.split(/\n\s*\n/);
     paragraphs.filter(Boolean).forEach(paragraph => description.append(element('p', '', paragraph)));
-    const repository = element('a', 'project-repository-link'); repository.href = project.url; repository.target = '_blank'; repository.rel = 'noopener noreferrer';
-    const ink = element('span', 'link-ink', 'View on GitHub '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); repository.append(ink);
-    content.append(art, title, meta, description, repository);
+    content.append(art, title, meta, description);
+    if (safeRelativePath(project.preview)) {
+        const preview = element('div', 'project-dialog-preview');
+        const frame = element('iframe', 'project-preview-frame');
+        frame.src = project.preview;
+        frame.title = `${project.name} preview`;
+        frame.loading = 'lazy';
+        const previewLink = element('a', 'project-preview-link', 'Open full preview ↗');
+        previewLink.href = project.preview;
+        previewLink.target = '_blank';
+        previewLink.rel = 'noopener noreferrer';
+        preview.append(frame, previewLink);
+        content.append(preview);
+    }
+    if (!project.local && typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url)) {
+        const repository = element('a', 'project-repository-link'); repository.href = project.url; repository.target = '_blank'; repository.rel = 'noopener noreferrer';
+        const ink = element('span', 'link-ink', 'View on GitHub '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); repository.append(ink);
+        content.append(repository);
+    }
     const close = element('button', 'project-dialog-close'); close.type = 'button'; close.autofocus = true; close.setAttribute('aria-label', 'Close project details');
     close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
     panel.append(handle, content, close); dialog.append(panel); document.body.append(dialog);
@@ -128,8 +162,12 @@ async function openProject(project, trigger) {
     dialog.addEventListener('pointerdown', event => { if (event.target === dialog) closeProject(); });
     dialog.addEventListener('keydown', event => {
         if (event.key !== 'Tab') return;
-        if (event.shiftKey && document.activeElement === repository) { event.preventDefault(); close.focus(); }
-        else if (!event.shiftKey && document.activeElement === close) { event.preventDefault(); repository.focus(); }
+        const focusables = [...dialog.querySelectorAll('a[href], button:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])')]
+            .filter(el => el.offsetParent !== null || el === document.activeElement);
+        if (!focusables.length) { event.preventDefault(); return; }
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
 
     // 1:1 Gesture tracking, rubber-banding, momentum projection, and spring release handoff
@@ -142,7 +180,7 @@ async function openProject(project, trigger) {
 
     panel.addEventListener('pointerdown', e => {
         if (reduced()) return;
-        if (e.target.closest('a, button:not(.project-dialog-handle)') && !e.target.closest('.project-dialog-art, .project-dialog-title, .project-dialog-handle')) return;
+        if (e.target.closest('a, button:not(.project-dialog-handle), iframe, .project-dialog-preview') && !e.target.closest('.project-dialog-art, .project-dialog-title, .project-dialog-handle')) return;
         if (content.scrollTop > 0 && e.target.closest('.project-dialog-scroll') && !e.target.closest('.project-dialog-handle')) return;
 
         isDragging = true;
@@ -226,19 +264,21 @@ async function mountProjects() {
     projects = await publicProjects(projects);
     const fragment = document.createDocumentFragment();
     for (const project of projects) {
-        const entry = element('article', 'project-entry');
-        if (project.id === 'OpenMyau-Plus') entry.id = 'project-myau';
+        const entry = element('article', project.featured ? 'project-entry project-featured' : 'project-entry');
+        if (project.id === 'kYuutube') entry.id = 'project-kyuutube';
         if (project.id === 'thxrul.github.io') entry.id = 'project-website';
-        const button = element('button', 'project-card project-dialog-trigger');
+        const button = element('button', project.featured ? 'project-card project-dialog-trigger project-featured' : 'project-card project-dialog-trigger');
         button.type = 'button'; button.dataset.projectId = project.id;
         button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-label', `Open ${project.name} project details`);
         const symbol = element('span', 'project-symbol', project.symbol); symbol.setAttribute('aria-hidden', 'true');
-        const copy = element('span', 'project-trigger-copy'); copy.append(element('span', 'project-trigger-name', project.name), element('span', 'project-trigger-meta', metadata(project)));
+        const copy = element('span', 'project-trigger-copy');
+        copy.append(element('span', 'project-trigger-name', project.name), element('span', 'project-trigger-meta', metadata(project)));
+        if (project.local && safeRelativePath(project.preview)) copy.append(element('span', 'project-local-mark', 'Preview inside'));
         const expand = element('span', 'project-expand-mark', '+'); expand.setAttribute('aria-hidden', 'true');
         button.append(symbol, copy, expand); button.addEventListener('click', () => { void openProject(project, button); });
         entry.append(button); fragment.append(entry);
     }
-    const focusedId = document.activeElement?.closest('a[data-project-id]')?.dataset.projectId;
+    const focusedId = document.activeElement?.closest('a[data-project-id], button[data-project-id]')?.dataset.projectId;
     container.replaceChildren(fragment);
     if (focusedId) container.querySelector(`button[data-project-id="${CSS.escape(focusedId)}"]`)?.focus({ preventScroll: true });
     mountCarousel(projects, container, openProject);

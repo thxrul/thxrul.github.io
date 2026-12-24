@@ -37,7 +37,10 @@ let audioCtx = null, analyser = null, freq = null, wave = null, vizFrame = 0, se
 
 function loadPrefs() {
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch {}
+    try {
+        const parsed = JSON.parse(localStorage.getItem(PREFS_KEY));
+        if (parsed && typeof parsed === 'object') saved = parsed;
+    } catch {}
     const merged = { ...DEFAULTS };
     if (typeof saved.preset === 'string' && PRESETS[saved.preset]) merged.preset = saved.preset;
     if (typeof saved.accent === 'string' && /^#[0-9a-f]{6}$/i.test(saved.accent)) merged.accent = saved.accent;
@@ -58,7 +61,8 @@ function applyPrefs() {
     root.setProperty('--kt-bg', preset.bg); root.setProperty('--kt-panel', preset.panel); root.setProperty('--kt-panel-2', preset.panel2);
     root.setProperty('--kt-text', preset.text); root.setProperty('--kt-muted', preset.muted); root.setProperty('--kt-line', preset.line);
     root.setProperty('--kt-accent', accent); root.setProperty('--kt-on-accent', luminance(accent) > 0.34 ? '#111113' : '#ffffff');
-    document.querySelector('meta[name="theme-color"]').content = preset.bg;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = preset.bg;
     document.body.classList.toggle('kt-dots', prefs.dots);
     document.body.classList.toggle('kt-show-art', prefs.art);
     els.viz.hidden = !prefs.visualizer;
@@ -317,11 +321,23 @@ async function loadLibrary() {
         const library = await response.json();
         const listed = Array.isArray(library.tracks) ? library.tracks.filter(track =>
             track && typeof track.src === 'string' && track.src.startsWith('audio/') && typeof track.title === 'string') : [];
+        if (!listed.length) return FALLBACK_TRACKS;
         return [...listed, ...EXTRA_TRACKS];
     } catch { return FALLBACK_TRACKS; }
 }
 
+function isEmbedded() {
+    try { return window.self !== window.top; } catch { return true; }
+}
+
 async function start() {
+    if (isEmbedded()) {
+        document.body.classList.add('kt-embedded');
+        for (const link of document.querySelectorAll('a[href^="index.html"]')) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+        }
+    }
     audio.volume = 0.6;
     applyPrefs(); syncTransport(); syncPlayButton();
     tracks = await loadLibrary();

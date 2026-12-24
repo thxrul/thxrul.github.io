@@ -1,17 +1,29 @@
 // Liquid repository field: blobs drift on their own and swell in place under the pointer.
 export function mountCarousel(projects, container, openProject) {
     const toggle = document.getElementById('projects-layout-toggle');
-    const controls = document.createElement('div'); controls.className = 'project-view-controls';
-    toggle.before(controls); controls.append(toggle);
+    if (!toggle || !container) return;
+    if (typeof container._cleanupCarousel === 'function') container._cleanupCarousel();
+    const ac = new AbortController();
+    const { signal } = ac;
+
+    let controls = toggle.parentElement;
+    if (!controls || !controls.classList.contains('project-view-controls')) {
+        controls = document.createElement('div');
+        controls.className = 'project-view-controls';
+        toggle.before(controls);
+        controls.append(toggle);
+    }
+    document.getElementById('repository-carousel')?.remove();
     const stage = document.createElement('div'); stage.className = 'repository-carousel'; stage.id = 'repository-carousel';
     toggle.setAttribute('aria-controls', 'project-list repository-carousel');
-    stage.setAttribute('role', 'region'); stage.setAttribute('aria-label', 'GitHub repositories');
+    stage.setAttribute('role', 'region'); stage.setAttribute('aria-label', 'Projects');
     const field = document.createElement('div'); field.className = 'repository-field';
     const states = [];
     projects.forEach((project, index) => {
         const source = container.querySelector(`[data-project-id="${CSS.escape(project.id)}"]`);
         if (!source) return;
         const blob = source.cloneNode(true);
+        blob.removeAttribute('id');
         blob.classList.add('repository-tile');
         blob.removeAttribute('aria-expanded');
         field.append(blob);
@@ -22,8 +34,8 @@ export function mountCarousel(projects, container, openProject) {
             open: false, empty: false,
         };
         states.push(state);
-        blob.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') expand(state); });
-        blob.addEventListener('pointerleave', () => { if (state.open) collapse(state); });
+        blob.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') expand(state); }, { signal });
+        blob.addEventListener('pointerleave', () => { if (state.open) collapse(state); }, { signal });
         blob.style.setProperty('--blob-morph', `${(9.5 + (index % 4) * 1.6).toFixed(1)}s`);
         blob.style.animationDelay = `${(-index * 2.3).toFixed(1)}s`;
     });
@@ -49,9 +61,9 @@ export function mountCarousel(projects, container, openProject) {
     stage.append(field);
     container.before(stage);
 
-    let view = 'icons', selected = null, W = 0, H = 0;
-    let running = false, frame = 0, lastTime = 0, inView = false;
-    const reduced = () => document.documentElement.classList.contains('motion-reduced');
+    let view = 'icons', selected = null, W = 0, H = 0, lastWidth = 0, seeded = false;
+    let running = false, frame = 0, lastTime = 0, inView = false, observer = null;
+    const reduced = () => document.documentElement.classList.contains('motion-reduced') || document.body.classList.contains('motion-reduced');
     const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
     const hoverCapable = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
     // All narrow-layout and physics decisions derive from the actually rendered blob sizes and
@@ -98,15 +110,16 @@ export function mountCarousel(projects, container, openProject) {
     function layout() {
         const width = stage.clientWidth;
         if (!width) return;
+        lastWidth = width;
         sizeEmpties();
         const columns = columnsFor(width);
         const rows = Math.ceil(Math.max(1, states.length) / columns);
         const narrow = narrowLayout();
-        const restH = restHalf(), hoverH = hoverHalf();
+        const restH = restHalf();
         // Row pitch and vertical padding scale with the rendered blob diameter so the field height
         // tracks the actual tiles instead of hardcoded desktop/narrow numbers.
         const rowHeight = narrow ? (touchLayout() ? Math.round(restH * 2.54) : Math.round(restH * 2.92)) : Math.round(restH * 2.81);
-        const padding = narrow ? (touchLayout() ? Math.round(restH * 2.35) : Math.round(restH * 2.35)) : Math.round(restH * 2.75);
+        const padding = narrow ? Math.round(restH * 2.35) : Math.round(restH * 2.75);
         const floor = narrow ? (touchLayout() ? Math.round(restH * 5.58) : Math.round(restH * 6.92)) : Math.round(restH * 6.88);
         stage.style.height = `${clamp(rows * rowHeight + padding, floor, 1150)}px`;
         measure();
@@ -114,14 +127,17 @@ export function mountCarousel(projects, container, openProject) {
     function seed() {
         measure();
         if (!W || !H) return;
+        seeded = true;
         const columns = columnsFor(W);
         const rows = Math.ceil(Math.max(1, states.length) / columns);
-        const insetX = hoverHalf() + 8, insetY = hoverHalf() + 8;
+        const padBase = touchLayout() ? restHalf() + 12 : hoverHalf() + 8;
+        const insetX = Math.min(W / 2 - 1, padBase);
+        const insetY = Math.min(H / 2 - 1, padBase);
         const innerW = Math.max(1, W - insetX * 2), innerH = Math.max(1, H - insetY * 2);
         states.forEach((state, index) => {
             const column = index % columns, row = Math.floor(index / columns);
-            const jitterX = (((index * 37) % 11) / 10 - .5) * (W / (columns + 1)) * .3;
-            const jitterY = (((index * 53) % 7) / 6 - .5) * (H / (rows + 1)) * .35;
+            const jitterX = (((index * 37) % 11) / 10 - .5) * (W / (columns + 1)) * .22;
+            const jitterY = (((index * 53) % 7) / 6 - .5) * (H / (rows + 1)) * .25;
             state.x = insetX + (column + .5) * innerW / columns + jitterX;
             state.y = insetY + (row + .5) * innerH / rows + jitterY;
             state.vx = Math.cos(index * 2.1) * 7;
@@ -166,6 +182,7 @@ export function mountCarousel(projects, container, openProject) {
     function step(now) {
         if (!running) { frame = 0; return; }
         frame = requestAnimationFrame(step);
+        if (!W || !H) return;
         if (!lastTime) lastTime = now;
         const dt = Math.min(48, now - lastTime) / 1000;
         lastTime = now;
@@ -213,10 +230,12 @@ export function mountCarousel(projects, container, openProject) {
         for (const state of all) {
             if (state.open) continue;
             const bound = boundOf(state);
-            if (state.x < bound) { state.x = bound; state.vx = Math.abs(state.vx) * .5; }
-            if (state.x > W - bound) { state.x = W - bound; state.vx = -Math.abs(state.vx) * .5; }
-            if (state.y < bound) { state.y = bound; state.vy = Math.abs(state.vy) * .5; }
-            if (state.y > H - bound) { state.y = H - bound; state.vy = -Math.abs(state.vy) * .5; }
+            const minX = Math.min(W / 2, bound), maxX = Math.max(W / 2, W - bound);
+            const minY = Math.min(H / 2, bound), maxY = Math.max(H / 2, H - bound);
+            if (state.x < minX) { state.x = minX; state.vx = Math.abs(state.vx) * .5; }
+            if (state.x > maxX) { state.x = maxX; state.vx = -Math.abs(state.vx) * .5; }
+            if (state.y < minY) { state.y = minY; state.vy = Math.abs(state.vy) * .5; }
+            if (state.y > maxY) { state.y = maxY; state.vy = -Math.abs(state.vy) * .5; }
             place(state);
         }
     }
@@ -233,35 +252,42 @@ export function mountCarousel(projects, container, openProject) {
         else if (frame) { cancelAnimationFrame(frame); frame = 0; }
     }
     function setView(next, persist = true) {
-        collapse(selected);
+        if (selected) collapse(selected);
         view = next; stage.hidden = view !== 'icons'; container.hidden = view === 'icons';
         container.classList.toggle('is-grid', view === 'grid'); toggle.dataset.view = view;
         const target = { icons: 'list', list: 'grid', grid: 'icons' }[view];
         toggle.setAttribute('aria-label', `Use ${target} layout`); toggle.title = `Use ${target} layout`; toggle.setAttribute('aria-pressed', String(view !== 'icons'));
         if (persist) { try { localStorage.setItem('project-view-v2', view); } catch {} }
-        if (view === 'icons') { layout(); for (const state of all) { constrain(state); place(state); } }
+        if (view === 'icons') {
+            layout();
+            if (!seeded) seed();
+            else for (const state of all) { constrain(state); place(state); }
+        }
         sync();
     }
     stage.addEventListener('click', event => {
         const button = event.target.closest('[data-project-id]');
         const project = button && projects.find(item => item.id === button.dataset.projectId);
         if (project) void openProject(project, button);
-    });
-    stage.addEventListener('pointerleave', () => collapse(selected));
+    }, { signal });
+    stage.addEventListener('pointerleave', () => { if (selected) collapse(selected); }, { signal });
     document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && !document.body.classList.contains('project-dialog-open')) collapse(selected);
-    });
-    toggle.addEventListener('click', () => setView({ icons: 'list', list: 'grid', grid: 'icons' }[view]));
-    window.addEventListener('motionchange', () => { collapse(selected); sync(); });
-    window.addEventListener('dialogchange', () => { collapse(selected); sync(); });
-    window.addEventListener('scroll', () => collapse(selected), { passive: true });
+        if (event.key === 'Escape' && selected && !document.body.classList.contains('project-dialog-open')) collapse(selected);
+    }, { signal });
+    toggle.addEventListener('click', () => setView({ icons: 'list', list: 'grid', grid: 'icons' }[view]), { signal });
+    window.addEventListener('motionchange', () => { if (selected) collapse(selected); sync(); }, { signal });
+    window.addEventListener('dialogchange', () => { if (selected) collapse(selected); sync(); }, { signal });
+    window.addEventListener('scroll', () => { if (selected) collapse(selected); }, { passive: true, signal });
     window.addEventListener('resize', () => {
-        collapse(selected);
+        if (selected) collapse(selected);
         if (view !== 'icons') return;
+        const nextWidth = stage.clientWidth;
+        if (!nextWidth || nextWidth === lastWidth) return;
         layout();
-        for (const state of all) { constrain(state); place(state); }
-    });
-    document.addEventListener('visibilitychange', sync);
+        if (!seeded) seed();
+        else for (const state of all) { constrain(state); place(state); }
+    }, { signal });
+    document.addEventListener('visibilitychange', sync, { signal });
     let initial = 'icons';
     try {
         const saved = localStorage.getItem('project-view-v2');
@@ -271,9 +297,18 @@ export function mountCarousel(projects, container, openProject) {
     if (!('IntersectionObserver' in window)) inView = true;
     layout(); seed(); setView(initial, false); toggle.hidden = false; sync();
     if ('IntersectionObserver' in window) {
-        new IntersectionObserver(entries => {
+        observer = new IntersectionObserver(entries => {
             inView = entries.some(entry => entry.isIntersecting);
             sync();
-        }, { threshold: .05 }).observe(stage);
+        }, { threshold: .05 });
+        observer.observe(stage);
     }
+    container._cleanupCarousel = () => {
+        running = false;
+        if (frame) { cancelAnimationFrame(frame); frame = 0; }
+        observer?.disconnect();
+        ac.abort();
+        stage.remove();
+        delete container._cleanupCarousel;
+    };
 }

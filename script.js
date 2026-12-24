@@ -755,7 +755,7 @@ document.addEventListener('focusin', event => {
 // keep one cached import so the click handler can await it only when it has not run yet.
 let projectModulePromise;
 function loadProjectDialogs() {
-    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-2').then(module => module.projectsReady).catch(error => {
+    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-3').then(module => module.projectsReady).catch(error => {
         projectModulePromise = null;
         throw error;
     });
@@ -772,3 +772,5 @@ projectList.addEventListener('click', async event => {
         projectList.querySelector(`button[data-project-id="${CSS.escape(id)}"]`)?.click();
     } catch { window.location.assign(url); }
 });
+
+void loadProjectDialogs().catch(() => {});
