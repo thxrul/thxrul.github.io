@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Interactive UI mockup of the kYuutube native desktop music player.">
-    <meta name="theme-color" content="#141114">
+    <meta name="theme-color" content="#14111a">
     <title>kYuutube — UI Mockup</title>
-    <link rel="stylesheet" href="kyuutube.css?v=20261224-5">
-    <script src="kyuutube.js?v=20261224-5" defer></script>
+    <link rel="stylesheet" href="kyuutube.css?v=20261224-6">
+    <script src="kyuutube.js?v=20261224-6" defer></script>
     <link rel="icon" type="image/jpeg" href="favicon.jpeg">
 </head>
 <body>
@@ -21,40 +21,33 @@
     <header class="ku-titlebar">
         <div class="ku-brand-group">
             <a class="ku-brand" href="index.html" title="Back to thxrul portfolio">kYuutube</a>
-            <span class="ku-status-pill">Signed in</span>
         </div>
         <div class="ku-window-controls" aria-label="Mockup window controls">
-            <button class="ku-win-btn" type="button" id="ku-win-min" aria-label="Back to playlist view" title="Playlist view">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5h10"/></svg>
-            </button>
-            <button class="ku-win-btn" type="button" id="ku-win-max" aria-label="Toggle fullscreen player" title="Fullscreen player">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>
-            </button>
-            <a class="ku-win-btn ku-win-close" href="index.html" aria-label="Close preview and return to portfolio" title="Back to portfolio">
+            <button class="ku-win-btn ku-win-close" id="ku-win-close" type="button" aria-label="Close page" title="Close">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-            </a>
+            </button>
         </div>
     </header>
 
-    <!-- View 1: Opened Playlist View (matches screenshot 1) -->
+    <!-- View 1: Opened Playlist View -->
     <main class="ku-shell" id="ku-playlist-view" aria-label="Opened playlist">
         <nav class="ku-rail" aria-label="App navigation">
             <div class="ku-rail-group">
-                <button class="ku-rail-btn is-active" type="button" aria-label="Home" title="Home">
+                <button class="ku-rail-btn is-active" id="ku-nav-home" type="button" aria-label="Home" title="Home">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
                 </button>
-                <button class="ku-rail-btn" type="button" aria-label="Library" title="Library">
+                <button class="ku-rail-btn" data-github-feature="Library" type="button" aria-label="Library" title="Library">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="3.5" height="14" rx="1"/><rect x="10" y="5" width="3.5" height="14" rx="1"/><path d="m16.5 6.5 3.5 12.5" stroke-width="2.2"/></svg>
                 </button>
-                <button class="ku-rail-btn" type="button" aria-label="Downloads" title="Downloads">
+                <button class="ku-rail-btn" data-github-feature="Downloads" type="button" aria-label="Downloads" title="Downloads">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>
                 </button>
             </div>
             <div class="ku-rail-group">
-                <button class="ku-rail-btn" type="button" aria-label="History" title="History">
+                <button class="ku-rail-btn" data-github-feature="History" type="button" aria-label="History" title="History">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg>
                 </button>
-                <button class="ku-rail-btn" type="button" aria-label="Settings" title="Settings">
+                <button class="ku-rail-btn" data-github-feature="Settings" type="button" aria-label="Settings" title="Settings">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                 </button>
             </div>
@@ -88,10 +81,29 @@
             </section>
         </div>
 
-        <!-- Floating right mini-playlist badge (matches screenshot 1) -->
-        <button class="ku-floating-badge" id="ku-floating-open" type="button" aria-label="Open fullscreen player" title="Open fullscreen player">
+        <!-- Floating right quick-access blob -->
+        <button class="ku-floating-badge" id="ku-floating-open" type="button" aria-expanded="false" aria-controls="ku-quick-popover" aria-label="Quick access — what is this?" title="Quick access">
             <img src="audio/artwork/ice-zertal.jpg" alt="" id="ku-floating-art">
         </button>
+
+        <!-- Non-intrusive Quick Access info popover anchored on the right -->
+        <aside class="ku-quick-popover" id="ku-quick-popover" role="dialog" aria-labelledby="ku-quick-title" hidden>
+            <div class="ku-quick-head">
+                <div>
+                    <p class="ku-quick-eyebrow">Quick access</p>
+                    <h3 class="ku-quick-title" id="ku-quick-title">What is this?</h3>
+                </div>
+                <button class="ku-modal-close" id="ku-quick-close" type="button" aria-label="Close quick access info">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <p class="ku-quick-body">
+                This menu lets you pin your most played playlists and albums to the quick access sidebar for easy access anytime.
+            </p>
+            <div class="ku-quick-foot">
+                <button class="ku-pill ku-pill-primary ku-pill-sm" id="ku-quick-ok" type="button">Got it</button>
+            </div>
+        </aside>
 
         <!-- Bottom floating player bar -->
         <footer class="ku-bottom-bar" aria-label="Playback bar">
@@ -153,7 +165,7 @@
         </footer>
     </main>
 
-    <!-- View 2 & 3: Fullscreen Player View with optional right-side Queue (matches screenshots 2 & 3) -->
+    <!-- View 2 & 3: Fullscreen Player View with optional right-side Queue -->
     <section class="ku-fullscreen" id="ku-fs-view" aria-label="Fullscreen player" hidden>
         <button class="ku-fs-close" id="ku-fs-close" type="button" aria-label="Close fullscreen player" title="Close fullscreen player (Esc)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -229,7 +241,7 @@
                 </div>
             </div>
 
-            <!-- Right-side Up Next Queue panel (toggled, matches screenshot 3) -->
+            <!-- Right-side Up Next Queue panel -->
             <aside class="ku-fs-queue" id="ku-fs-queue" aria-label="Up next queue" hidden>
                 <div class="ku-queue-head">
                     <div>
@@ -254,6 +266,25 @@
             </aside>
         </div>
     </section>
+
+    <!-- Download via GitHub modal (opened by sidebar icons other than Home) -->
+    <dialog class="ku-dialog" id="ku-github-dialog" aria-labelledby="ku-gh-title">
+        <div class="ku-dialog-panel">
+            <div class="ku-dialog-head">
+                <h3 class="ku-dialog-title" id="ku-gh-title">Download via GitHub</h3>
+                <button class="ku-modal-close" id="ku-gh-close" type="button" aria-label="Close dialog">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                </button>
+            </div>
+            <p class="ku-dialog-body" id="ku-gh-body">
+                This section is available in the full desktop app. Download via GitHub to use it.
+            </p>
+            <div class="ku-dialog-actions">
+                <a class="ku-pill ku-pill-primary ku-pill-sm" href="https://github.com/thxrul/kYuutube" target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a>
+                <button class="ku-pill ku-pill-ghost ku-pill-sm" id="ku-gh-ok" type="button">Close</button>
+            </div>
+        </div>
+    </dialog>
 
     <audio id="ku-audio" preload="metadata" crossorigin="anonymous"></audio>
     <span class="sr-only" id="ku-live" role="status" aria-live="polite"></span>

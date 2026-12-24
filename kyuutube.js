@@ -10,6 +10,18 @@ const TRACKS = [
         album: 'phase',
         artwork: 'audio/artwork/ice-zertal.jpg',
         duration: 131.64,
+        theme: {
+            bg: '#121118',
+            accent: '#c2b8ff',
+            accentInk: '#1b133d',
+            maroon: '#3a2a75',
+            maroonStrong: '#533ca3',
+            maroonSoft: 'rgba(83, 60, 163, 0.38)',
+            border: 'rgba(194, 184, 255, 0.44)',
+            glow: 'rgba(145, 130, 255, 0.5)',
+            glow1: 'rgba(98, 72, 224, 0.3)',
+            glow2: 'rgba(58, 92, 196, 0.24)',
+        },
         lyrics: [
             { t: 0, text: 'Instrumental intro' },
             { t: 18, text: 'Cold neon lights drift past the window' },
@@ -28,6 +40,18 @@ const TRACKS = [
         album: 'Alternate theme track',
         artwork: 'audio/artwork/tuffestcolor.jpg',
         duration: 165,
+        theme: {
+            bg: '#181016',
+            accent: '#f5b2cf',
+            accentInk: '#360d22',
+            maroon: '#6c1c42',
+            maroonStrong: '#96255a',
+            maroonSoft: 'rgba(150, 37, 90, 0.38)',
+            border: 'rgba(245, 178, 207, 0.45)',
+            glow: 'rgba(245, 150, 196, 0.52)',
+            glow1: 'rgba(218, 62, 140, 0.28)',
+            glow2: 'rgba(148, 38, 110, 0.24)',
+        },
         lyrics: [
             { t: 0, text: 'Preview mashup starting' },
             { t: 22, text: 'Pink lights flashing on the floor' },
@@ -53,7 +77,11 @@ const els = {
     queueList: $('ku-queue-list'),
     queueCount: $('ku-queue-count'),
     lyricsList: $('ku-lyrics-list'),
+    floatingBadge: $('ku-floating-open'),
     floatingArt: $('ku-floating-art'),
+    quickPopover: $('ku-quick-popover'),
+    githubDialog: $('ku-github-dialog'),
+    ghBody: $('ku-gh-body'),
     barArt: $('ku-bar-art'),
     barTitle: $('ku-bar-title'),
     barArtist: $('ku-bar-artist'),
@@ -92,6 +120,7 @@ const state = {
     liked: new Set(['ice', 'tuffestcolor']),
     fullscreen: false,
     queueOpen: false,
+    quickOpen: false,
     pinned: false,
     lastVol: 0.7,
     seeking: false,
@@ -110,6 +139,24 @@ function formatTime(sec) {
 
 function announce(msg) {
     if (els.live) els.live.textContent = msg;
+}
+
+function applyTheme(track) {
+    const t = track.theme;
+    if (!t) return;
+    const root = document.documentElement.style;
+    root.setProperty('--ku-bg', t.bg);
+    root.setProperty('--ku-pink', t.accent);
+    root.setProperty('--ku-pink-ink', t.accentInk);
+    root.setProperty('--ku-maroon', t.maroon);
+    root.setProperty('--ku-maroon-strong', t.maroonStrong);
+    root.setProperty('--ku-maroon-soft', t.maroonSoft);
+    root.setProperty('--ku-accent-border', t.border);
+    root.setProperty('--ku-accent-glow', t.glow);
+    root.setProperty('--ku-glow-1', t.glow1);
+    root.setProperty('--ku-glow-2', t.glow2);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t.bg);
 }
 
 function setSliderFill(input, value, max) {
@@ -149,6 +196,31 @@ function syncToggles() {
     }
 }
 
+function setQuickPopover(open) {
+    state.quickOpen = open;
+    els.quickPopover.hidden = !open;
+    els.floatingBadge.setAttribute('aria-expanded', String(open));
+}
+
+function openGithubDialog(featureName) {
+    els.ghBody.textContent = featureName
+        ? `${featureName} is available in the full desktop app. Download via GitHub to use it.`
+        : 'Download via GitHub to use this feature.';
+    if (typeof els.githubDialog.showModal === 'function') {
+        if (!els.githubDialog.open) els.githubDialog.showModal();
+    } else {
+        els.githubDialog.setAttribute('open', '');
+    }
+}
+
+function closeGithubDialog() {
+    if (typeof els.githubDialog.close === 'function' && els.githubDialog.open) {
+        els.githubDialog.close();
+    } else {
+        els.githubDialog.removeAttribute('open');
+    }
+}
+
 function syncView() {
     document.body.classList.toggle('is-fullscreen', state.fullscreen);
     els.playlistView.hidden = state.fullscreen;
@@ -158,6 +230,7 @@ function syncView() {
     els.fsQueueToggle.classList.toggle('is-active', state.queueOpen);
     els.fsQueueToggle.setAttribute('aria-pressed', String(state.queueOpen));
     els.fsLyricsToggle.classList.toggle('is-active', true);
+    if (state.fullscreen) setQuickPopover(false);
 }
 
 function openFullscreen(withQueue = false) {
@@ -302,6 +375,7 @@ function renderQueue() {
 function updateTrackUI() {
     const track = currentTrack();
     const art = track.artwork || DEFAULT_ART;
+    applyTheme(track);
     els.barArt.src = art;
     els.fsArt.src = art;
     els.floatingArt.src = art;
@@ -413,7 +487,38 @@ function toggleMute() {
     else { state.lastVol = audio.volume; syncVolume(0); }
 }
 
-// Event bindings
+// Close button: close the page completely (with safe fallback if browser blocks window.close)
+$('ku-win-close').addEventListener('click', () => {
+    window.close();
+    setTimeout(() => {
+        if (!window.closed) {
+            if (window.history.length > 1) window.history.back();
+            else window.location.href = 'index.html';
+        }
+    }, 120);
+});
+
+// Sidebar icons other than Home open "Download via GitHub"
+document.querySelectorAll('[data-github-feature]').forEach(btn => {
+    btn.addEventListener('click', () => openGithubDialog(btn.dataset.githubFeature));
+});
+$('ku-gh-close').addEventListener('click', closeGithubDialog);
+$('ku-gh-ok').addEventListener('click', closeGithubDialog);
+els.githubDialog.addEventListener('click', e => {
+    if (e.target === els.githubDialog) closeGithubDialog();
+});
+
+// Right-side Quick Access blob toggles the non-intrusive explanation popover
+els.floatingBadge.addEventListener('click', () => setQuickPopover(!state.quickOpen));
+$('ku-quick-close').addEventListener('click', () => setQuickPopover(false));
+$('ku-quick-ok').addEventListener('click', () => setQuickPopover(false));
+document.addEventListener('pointerdown', e => {
+    if (!state.quickOpen) return;
+    if (e.target.closest('#ku-quick-popover, #ku-floating-open')) return;
+    setQuickPopover(false);
+});
+
+// Playback event bindings
 els.play.addEventListener('click', togglePlay);
 els.fsPlay.addEventListener('click', togglePlay);
 $('ku-prev').addEventListener('click', () => stepTrack(-1));
@@ -435,15 +540,9 @@ wireLike(els.fsLike);
 
 // View transitions (Playlist -> Fullscreen -> Fullscreen + Queue)
 $('ku-open-fs-art').addEventListener('click', () => openFullscreen(false));
-$('ku-floating-open').addEventListener('click', () => openFullscreen(false));
 $('ku-open-lyrics').addEventListener('click', () => openFullscreen(false));
 $('ku-open-queue').addEventListener('click', () => openFullscreen(true));
 $('ku-fs-close').addEventListener('click', closeFullscreen);
-$('ku-win-min').addEventListener('click', closeFullscreen);
-$('ku-win-max').addEventListener('click', () => {
-    if (state.fullscreen) closeFullscreen();
-    else openFullscreen(false);
-});
 els.fsQueueToggle.addEventListener('click', () => {
     state.queueOpen = !state.queueOpen;
     syncView();
@@ -498,9 +597,12 @@ audio.addEventListener('ended', () => {
 
 // Keyboard shortcuts
 window.addEventListener('keydown', e => {
-    if (e.target.closest('input, button, a')) return;
+    if (e.key === 'Escape') {
+        if (state.quickOpen) { setQuickPopover(false); return; }
+        if (state.fullscreen) { closeFullscreen(); return; }
+    }
+    if (e.target.closest('input, button, a, dialog')) return;
     if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
-    else if (e.key === 'Escape' && state.fullscreen) closeFullscreen();
 });
 
 // Initial mount
