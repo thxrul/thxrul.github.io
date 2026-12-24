@@ -78,6 +78,12 @@ def build_library(directory=AUDIO):
             cover_path.parent.mkdir(exist_ok=True)
             cover_path.write_bytes(cover)
             artwork = 'audio/artwork/' + cover_name
+        else:
+            for ext in ('.jpg', '.jpeg', '.png', '.webp', '.gif'):
+                sidecar = directory / 'artwork' / (path.stem + ext)
+                if sidecar.is_file():
+                    artwork = 'audio/artwork/' + quote(sidecar.name)
+                    break
         tracks.append({
             'src': 'audio/' + quote(path.relative_to(directory).as_posix(), safe='/') + '?v=' + digest,
             'title': title, 'artist': artist, 'album': album,
