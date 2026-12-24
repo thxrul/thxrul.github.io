@@ -39,5 +39,18 @@
     "description": [
       "This website! Almost entirely vibe coded using ChatGPT 6.1 Sol through OpenAI Codex."
     ]
+  },
+  {
+    "id": "kYuutube",
+    "name": "kYuutube",
+    "language": "Local app",
+    "symbol": "kY",
+    "status": "Music player",
+    "local": true,
+    "preview": "kyuutube.html",
+    "description": [
+      "A local music player app that lives on my drive instead of on GitHub. It plays your own music files and lets you restyle the player how you like it.",
+      "This website has a frontend-only version of its main features: a music player driven by the site's audio library, plus customization options for accent colour, theme, background and visualizer. It runs entirely in the browser with no backend."
+    ]
   }
 ]

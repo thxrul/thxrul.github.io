@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="kYuutube — a frontend-only preview of the local music player: play the site's audio library and customize the look.">
+    <meta name="theme-color" content="#111113">
+    <title>kYuutube — preview</title>
+    <link rel="stylesheet" href="kyuutube.css?v=20261224-1">
+    <script src="kyuutube.js?v=20261224-1" defer></script>
+    <link rel="icon" type="image/jpeg" href="favicon.jpeg">
+</head>
+<body class="kt-dots kt-show-art">
+    <a class="kt-skip" href="#kt-main">Skip to the player</a>
+    <header class="kt-header">
+        <a class="kt-back" href="index.html#projects" aria-label="Back to thxrul projects"><span aria-hidden="true">←</span><span>Projects</span></a>
+        <span class="kt-wordmark">k<span>Y</span>uutube</span>
+        <span class="kt-badge">Frontend preview</span>
+    </header>
+    <main id="kt-main" class="kt-layout" tabindex="-1">
+        <section class="kt-player" aria-labelledby="kt-now-title">
+            <div class="kt-art-wrap">
+                <img class="kt-art" id="kt-art" src="audio/default-cover.svg" alt="Track artwork" width="240" height="240">
+                <canvas class="kt-viz" id="kt-viz" aria-hidden="true"></canvas>
+            </div>
+            <div class="kt-now">
+                <p class="kt-eyebrow">Now playing</p>
+                <h1 id="kt-now-title">Loading library…</h1>
+                <p class="kt-meta" id="kt-now-meta"></p>
+            </div>
+            <div class="kt-seek">
+                <span id="kt-elapsed">0:00</span>
+                <input id="kt-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through the track">
+                <span id="kt-duration">0:00</span>
+            </div>
+            <div class="kt-controls">
+                <button class="kt-btn" id="kt-shuffle" type="button" aria-pressed="false" aria-label="Shuffle" title="Shuffle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5h-2V6.41l-4.29 4.3-1.42-1.42L17.59 5H16V3zM3 7h3.59l7 7L17.59 10H16V8h5v5h-2v-1.41l-4.29 4.29-7-7H3V7zm14.59 7.41L19 13.59V15h-2v-1.59zM3 17h3.59l2.3-2.29 1.41 1.41L7.59 19H3v-2z"/></svg>
+                </button>
+                <button class="kt-btn" id="kt-prev" type="button" aria-label="Previous track" title="Previous track">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM9.5 12 18 5.5v13z"/></svg>
+                </button>
+                <button class="kt-btn kt-play" id="kt-play" type="button" aria-label="Play" title="Play">
+                    <svg class="kt-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+                    <svg class="kt-pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zm6.6 0H17v14h-3.4z"/></svg>
+                </button>
+                <button class="kt-btn" id="kt-next" type="button" aria-label="Next track" title="Next track">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM6 5.5 14.5 12 6 18.5z"/></svg>
+                </button>
+                <button class="kt-btn" id="kt-repeat" type="button" aria-pressed="false" aria-label="Repeat: off" title="Repeat: off">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H7a4 4 0 0 0-4 4v2h2V9a2 2 0 0 1 2-2zm10 10H7v-3l-4 4 4 4v-3h10a4 4 0 0 0 4-4v-2h-2v2a2 2 0 0 1-2 2z"/></svg>
+                </button>
+            </div>
+            <div class="kt-volume">
+                <label for="kt-volume">Volume</label>
+                <input id="kt-volume" type="range" min="0" max="100" step="1" value="60">
+                <output id="kt-volume-out" for="kt-volume">60%</output>
+            </div>
+        </section>
+
+        <aside class="kt-side" aria-label="Queue and customization">
+            <section class="kt-card" aria-labelledby="kt-queue-title">
+                <h2 id="kt-queue-title">Queue</h2>
+                <ol class="kt-queue" id="kt-queue"></ol>
+                <p class="kt-hint">Space plays or pauses · ← → seeks 5 seconds. Tracks come from this site's audio library.</p>
+            </section>
+            <section class="kt-card" aria-labelledby="kt-custom-title">
+                <h2 id="kt-custom-title">Customize</h2>
+                <fieldset class="kt-fieldset">
+                    <legend>Theme preset</legend>
+                    <div class="kt-presets" id="kt-presets" role="group" aria-label="Theme presets"></div>
+                </fieldset>
+                <div class="kt-field">
+                    <label for="kt-accent">Accent colour</label>
+                    <input id="kt-accent" type="color" value="#c6c6da" aria-describedby="kt-accent-hint">
+                    <button class="kt-text-btn" id="kt-accent-reset" type="button">Use preset colour</button>
+                    <span class="sr-only" id="kt-accent-hint">Overrides the accent colour of the selected preset.</span>
+                </div>
+                <div class="kt-field">
+                    <label for="kt-viz-style">Visualizer style</label>
+                    <select id="kt-viz-style">
+                        <option value="bars">Bars</option>
+                        <option value="wave">Wave</option>
+                    </select>
+                </div>
+                <div class="kt-toggles">
+                    <label class="kt-switch"><input id="kt-opt-viz" type="checkbox" checked><span>Show visualizer</span></label>
+                    <label class="kt-switch"><input id="kt-opt-dots" type="checkbox" checked><span>Dotted background</span></label>
+                    <label class="kt-switch"><input id="kt-opt-art" type="checkbox" checked><span>Show artwork</span></label>
+                </div>
+                <button class="kt-reset" id="kt-reset" type="button">Reset customization</button>
+            </section>
+        </aside>
+    </main>
+    <footer class="kt-footer">
+        <span>kYuutube frontend preview — runs entirely in your browser, nothing is uploaded. Settings are saved on this device only.</span>
+        <a href="index.html#projects">Back to projects ↑</a>
+    </footer>
+    <p class="sr-only" id="kt-live" role="status"></p>
+    <audio id="kt-audio" preload="metadata"></audio>
+</body>
+</html>

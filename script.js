@@ -751,11 +751,11 @@ document.addEventListener('focusin', event => {
     if (link?.matches(':focus-visible')) link.style.setProperty('--link-x', `${cachedRect(link).width / 2}px`);
 });
 
-// The blob field builds synchronously from the bundled projects and the live GitHub list;
+// The projects menu builds from the bundled projects and the live GitHub list;
 // keep one cached import so the click handler can await it only when it has not run yet.
 let projectModulePromise;
 function loadProjectDialogs() {
-    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261127-3').then(module => module.projectsReady).catch(error => {
+    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-2').then(module => module.projectsReady).catch(error => {
         projectModulePromise = null;
         throw error;
     });
@@ -769,7 +769,6 @@ projectList.addEventListener('click', async event => {
     const id = fallback.dataset.projectId, url = fallback.href;
     try {
         await loadProjectDialogs();
-        projectList.showProjectList?.();
         projectList.querySelector(`button[data-project-id="${CSS.escape(id)}"]`)?.click();
     } catch { window.location.assign(url); }
 });
