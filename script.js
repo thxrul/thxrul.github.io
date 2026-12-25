@@ -755,7 +755,7 @@ document.addEventListener('focusin', event => {
 // keep one cached import so the click handler can await it only when it has not run yet.
 let projectModulePromise;
 function loadProjectDialogs() {
-    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261224-5').then(module => module.projectsReady).catch(error => {
+    if (!projectModulePromise) projectModulePromise = import('./assets/projects.js?v=20261225-1').then(module => module.projectsReady).catch(error => {
         projectModulePromise = null;
         throw error;
     });

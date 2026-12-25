@@ -1,15 +1,21 @@
 [
   {
-    "id": "kYuutube",
-    "name": "kYuutube",
+    "id": "kokis-player",
+    "name": "kokis-player",
     "language": "Rust / Tauri",
-    "symbol": "kY",
-    "status": "Music player",
+    "symbol": "KP",
+    "icon": "assets/kokis-icon.png",
+    "status": "Music player · Beta 0.1",
     "featured": true,
-    "url": "https://github.com/thxrul/kYuutube",
+    "url": "https://github.com/thxrul/kokis-player",
+    "download": {
+      "url": "https://github.com/thxrul/kokis-player/releases/download/Beta/kYuutube-0.0.1-windows-x86_64-setup.exe",
+      "label": "Download Beta 0.1"
+    },
     "preview": "kyuutube.html",
     "description": [
-      "Native desktop YouTube Music player in development built with Rust, Tauri, and libmpv audio playback, featuring custom playlists, synced LRCLIB lyrics, and a Material-inspired UI."
+      "Kokis Player (formerly kYuutube) — a native desktop YouTube Music player built with Rust, Tauri, and libmpv. No browser tab or embedded web player.",
+      "Features gapless streaming, guest mode and Google sign-in, synced lyrics, queue management, verified offline downloads, and an album-themed UI. Windows 10/11 (64-bit) Beta 0.1 installer includes libmpv."
     ]
   },
   {

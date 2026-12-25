@@ -25,6 +25,11 @@ function safeRelativePath(value) {
         !value.startsWith('/') &&
         !value.split(/[\\/]/).includes('..');
 }
+function validDownload(value) {
+    return value && typeof value === 'object' &&
+        typeof value.url === 'string' && /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//.test(value.url) &&
+        typeof value.label === 'string' && value.label.trim().length > 0;
+}
 function validProjects(data) {
     return Array.isArray(data) && data.length > 0 && data.every(project => {
         if (!project || typeof project !== 'object') return false;
@@ -33,12 +38,28 @@ function validProjects(data) {
         if (project.local !== undefined && typeof project.local !== 'boolean') return false;
         if (project.status !== undefined && typeof project.status !== 'string') return false;
         if (project.preview !== undefined && !safeRelativePath(project.preview)) return false;
+        if (project.icon !== undefined && !safeRelativePath(project.icon)) return false;
+        if (project.download !== undefined && !validDownload(project.download)) return false;
         const validDescription = typeof project.description === 'string' ||
             (Array.isArray(project.description) && project.description.every(p => typeof p === 'string'));
         if (!validDescription) return false;
         if (project.local) return safeRelativePath(project.preview);
         return typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url);
     }) && new Set(data.map(project => project.id)).size === data.length;
+}
+function renderSymbol(project, large = false) {
+    const cls = large ? 'project-symbol project-symbol-large' : 'project-symbol';
+    const hasIcon = safeRelativePath(project.icon);
+    const node = element('span', hasIcon ? `${cls} has-icon` : cls, hasIcon ? undefined : project.symbol);
+    node.setAttribute('aria-hidden', 'true');
+    if (hasIcon) {
+        const img = element('img', 'project-symbol-icon');
+        img.src = project.icon;
+        img.alt = '';
+        img.decoding = 'async';
+        node.append(img);
+    }
+    return node;
 }
 function metadata(project) { return project.language + (project.status ? ` · ${project.status}` : ''); }
 function safeId(value) { return String(value).replace(/[^a-zA-Z0-9_-]/g, '-'); }
@@ -87,7 +108,7 @@ function animateMorph(trigger, panel, dialog, closing) {
         animations.push(clone.animate(morphFrames(fromRect, toRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
     }
     animations.push(panel.animate(morphFrames(sourceRect, targetRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
-    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-actions, .project-repository-link, .project-preview-link, .project-dialog-close')) {
+    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-actions, .project-download-link, .project-repository-link, .project-preview-link, .project-dialog-close')) {
         animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 100 : 180, delay: closing ? 0 : 100, fill: 'both' }));
     }
     const finished = Promise.allSettled(animations.map(animation => animation.finished)).finally(() => {
@@ -108,7 +129,7 @@ async function openProject(project, trigger) {
     const titleId = `project-dialog-title-${slug}`, descriptionId = `project-dialog-description-${slug}`;
     dialog.setAttribute('aria-labelledby', titleId); dialog.setAttribute('aria-describedby', descriptionId);
     const art = element('div', 'project-dialog-art');
-    const symbol = element('span', 'project-symbol project-symbol-large', project.symbol); symbol.setAttribute('aria-hidden', 'true'); art.append(symbol);
+    const symbol = renderSymbol(project, true); art.append(symbol);
     const title = element('h3', 'project-dialog-title', project.name); title.id = titleId;
     const meta = element('span', 'project-dialog-meta', metadata(project));
     const description = element('div', 'project-dialog-description'); description.id = descriptionId;
@@ -116,6 +137,15 @@ async function openProject(project, trigger) {
     paragraphs.filter(Boolean).forEach(paragraph => description.append(element('p', '', paragraph)));
     content.append(art, title, meta, description);
     const actions = element('div', 'project-dialog-actions');
+    if (validDownload(project.download)) {
+        const dl = element('a', 'project-download-link');
+        dl.href = project.download.url;
+        dl.target = '_blank';
+        dl.rel = 'noopener noreferrer';
+        dl.setAttribute('aria-label', `${project.download.label} for ${project.name}`);
+        const ink = element('span', 'link-ink', `${project.download.label} `), arrow = element('span', '', '↓'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); dl.append(ink);
+        actions.append(dl);
+    }
     if (!project.local && typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url)) {
         const repository = element('a', 'project-repository-link'); repository.href = project.url; repository.target = '_blank'; repository.rel = 'noopener noreferrer';
         const ink = element('span', 'link-ink', 'View on GitHub '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); repository.append(ink);
@@ -263,12 +293,12 @@ async function mountProjects() {
     const fragment = document.createDocumentFragment();
     for (const project of projects) {
         const entry = element('article', project.featured ? 'project-entry project-featured' : 'project-entry');
-        if (project.id === 'kYuutube') entry.id = 'project-kyuutube';
+        if (project.id === 'kokis-player') entry.id = 'project-kokis-player';
         if (project.id === 'thxrul.github.io') entry.id = 'project-website';
         const button = element('button', project.featured ? 'project-card project-dialog-trigger project-featured' : 'project-card project-dialog-trigger');
         button.type = 'button'; button.dataset.projectId = project.id;
         button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-label', `Open ${project.name} project details`);
-        const symbol = element('span', 'project-symbol', project.symbol); symbol.setAttribute('aria-hidden', 'true');
+        const symbol = renderSymbol(project);
         const copy = element('span', 'project-trigger-copy');
         copy.append(element('span', 'project-trigger-name', project.name), element('span', 'project-trigger-meta', metadata(project)));
         if (project.local && safeRelativePath(project.preview)) copy.append(element('span', 'project-local-mark', 'Preview inside'));

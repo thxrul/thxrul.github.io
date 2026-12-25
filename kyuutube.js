@@ -1,4 +1,4 @@
-// kYuutube UI Mockup: reproduces the opened playlist, fullscreen player, and
+// Kokis Player UI Mockup: reproduces the opened playlist, fullscreen player, and
 // fullscreen player + queue views using the site's two included tracks.
 const DEFAULT_ART = 'audio/artwork/ice-zertal.jpg';
 const TRACKS = [
@@ -16,11 +16,8 @@ const TRACKS = [
             accentInk: '#1b133d',
             maroon: '#3a2a75',
             maroonStrong: '#533ca3',
-            maroonSoft: 'rgba(83, 60, 163, 0.38)',
-            border: 'rgba(194, 184, 255, 0.44)',
-            glow: 'rgba(145, 130, 255, 0.5)',
-            glow1: 'rgba(98, 72, 224, 0.3)',
-            glow2: 'rgba(58, 92, 196, 0.24)',
+            maroonSoft: 'rgba(83, 60, 163, 0.34)',
+            border: 'rgba(194, 184, 255, 0.38)',
         },
         lyrics: [
             { t: 0, text: 'Instrumental intro' },
@@ -46,11 +43,8 @@ const TRACKS = [
             accentInk: '#360d22',
             maroon: '#6c1c42',
             maroonStrong: '#96255a',
-            maroonSoft: 'rgba(150, 37, 90, 0.38)',
-            border: 'rgba(245, 178, 207, 0.45)',
-            glow: 'rgba(245, 150, 196, 0.52)',
-            glow1: 'rgba(218, 62, 140, 0.28)',
-            glow2: 'rgba(148, 38, 110, 0.24)',
+            maroonSoft: 'rgba(150, 37, 90, 0.34)',
+            border: 'rgba(245, 178, 207, 0.38)',
         },
         lyrics: [
             { t: 0, text: 'Preview mashup starting' },
@@ -152,9 +146,6 @@ function applyTheme(track) {
     root.setProperty('--ku-maroon-strong', t.maroonStrong);
     root.setProperty('--ku-maroon-soft', t.maroonSoft);
     root.setProperty('--ku-accent-border', t.border);
-    root.setProperty('--ku-accent-glow', t.glow);
-    root.setProperty('--ku-glow-1', t.glow1);
-    root.setProperty('--ku-glow-2', t.glow2);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', t.bg);
 }
