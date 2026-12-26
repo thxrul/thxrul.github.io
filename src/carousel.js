@@ -39,17 +39,18 @@ export function mountCarousel(projects, container, openProject) {
         blob.style.setProperty('--blob-morph', `${(9.5 + (index % 4) * 1.6).toFixed(1)}s`);
         blob.style.animationDelay = `${(-index * 2.3).toFixed(1)}s`;
     });
-    // Passive blobs sit in the gaps between projects so the field never looks half empty.
+    // Passive filler blobs sit in the gaps between projects so the field feels lush and alive.
     const empties = [];
-    const emptyCount = Math.min(9, Math.max(3, Math.round(states.length * .7)));
+    const emptyCount = Math.min(18, Math.max(10, Math.round(states.length * 2.5)));
     for (let i = 0; i < emptyCount; i += 1) {
         const el = document.createElement('div');
         el.className = 'repository-tile is-empty';
         el.setAttribute('aria-hidden', 'true');
-        const radius = 26 + ((i * 17 + 9) % 32);
+        const radius = 18 + ((i * 19 + 11) % 34);
         el.style.setProperty('--blob-size', `${radius * 2}px`);
-        el.style.setProperty('--blob-morph', `${(12 + (i % 3) * 2.4).toFixed(1)}s`);
-        el.style.animationDelay = `${(-i * 3.1).toFixed(1)}s`;
+        el.style.setProperty('--blob-morph', `${(11 + (i % 4) * 2.1).toFixed(1)}s`);
+        el.style.animationDelay = `${(-i * 2.7).toFixed(1)}s`;
+        el.style.opacity = `${(0.32 + ((i * 13) % 4) * 0.1).toFixed(2)}`;
         field.append(el);
         empties.push({
             el, x: 0, y: 0, vx: 0, vy: 0,
@@ -58,6 +59,7 @@ export function mountCarousel(projects, container, openProject) {
         });
     }
     const all = states.concat(empties);
+    const activeDwell = new Map();
     stage.append(field);
     container.before(stage);
 
@@ -200,7 +202,7 @@ export function mountCarousel(projects, container, openProject) {
             state.x += state.vx * dt;
             state.y += state.vy * dt;
         }
-        // Soft separation keeps the liquid from collapsing into one mass.
+        // Radial soft separation keeps all liquid blobs distinct without box-snap jitter.
         const raLookup = state => state.open ? hoverHalf() : (state.empty ? state.r : restHalf());
         for (let i = 0; i < all.length; i += 1) {
             const a = all[i];
@@ -209,21 +211,62 @@ export function mountCarousel(projects, container, openProject) {
                 const b = all[j];
                 if (a.open && b.open) continue;
                 const rb = raLookup(b);
-                const rx = ra + rb + 12, ry = rx;
-                const dx = b.x - a.x, dy = b.y - a.y;
-                const overlapX = 1 - Math.abs(dx) / rx, overlapY = 1 - Math.abs(dy) / ry;
-                if (overlapX <= 0 || overlapY <= 0) continue;
-                const pushX = Math.min(rx * overlapX * .5, 3.2), pushY = Math.min(ry * overlapY * .5, 3.2);
-                if (pushX <= pushY) {
-                    const shift = Math.sign(dx || 1) * pushX;
-                    if (a.open) b.x += shift * 2;
-                    else if (b.open) a.x -= shift * 2;
-                    else { a.x -= shift; b.x += shift; }
+                const minDist = ra + rb + (a.empty || b.empty ? 10 : 28);
+                let dx = b.x - a.x, dy = b.y - a.y;
+                let dist = Math.hypot(dx, dy);
+                if (dist < 0.01) { dx = Math.cos((i + 1) * 2.1 + j); dy = Math.sin((i + 1) * 2.1 + j); dist = 1; }
+                if (dist < minDist) {
+                    const nx = dx / dist, ny = dy / dist;
+                    const overlap = minDist - dist;
+                    const push = Math.min(overlap * 0.45, a.empty || b.empty ? 2.6 : 4.2);
+                    if (a.open) { b.x += nx * push * 2; b.y += ny * push * 2; }
+                    else if (b.open) { a.x -= nx * push * 2; a.y -= ny * push * 2; }
+                    else {
+                        const wa = a.empty ? 0.72 : (b.empty ? 0.28 : 0.5);
+                        const wb = 1 - wa;
+                        a.x -= nx * push * wa * 2; a.y -= ny * push * wa * 2;
+                        b.x += nx * push * wb * 2; b.y += ny * push * wb * 2;
+                    }
+                    // Also nudge velocities apart so blobs glide away instead of scraping.
+                    const velPush = (a.empty || b.empty ? 18 : 34) * dt;
+                    if (!a.open) { a.vx -= nx * velPush; a.vy -= ny * velPush; }
+                    if (!b.open) { b.vx += nx * velPush; b.vy += ny * velPush; }
+                }
+            }
+        }
+        // Active-to-active personal-space repulsion + dwell escalation so real project blobs never linger together.
+        const comfortDist = Math.min(Math.max(W * 0.3, restHalf() * 2 + 120), restHalf() * 2 + 240);
+        for (let i = 0; i < states.length; i += 1) {
+            const a = states[i];
+            for (let j = i + 1; j < states.length; j += 1) {
+                const b = states[j];
+                const key = `${i}:${j}`;
+                let dx = b.x - a.x, dy = b.y - a.y;
+                let dist = Math.hypot(dx, dy);
+                if (dist < 0.01) { dx = Math.cos(i * 1.9 + j); dy = Math.sin(i * 1.9 + j); dist = 1; }
+                if (dist < comfortDist) {
+                    const dwell = (activeDwell.get(key) || 0) + dt;
+                    activeDwell.set(key, dwell);
+                    const closeness = 1 - dist / comfortDist;
+                    // Escalate strongly once two active blobs stay near each other longer than ~1.1s.
+                    const dwellBoost = dwell > 1.1 ? 1 + Math.min(3.5, (dwell - 1.1) * 1.35) : 1;
+                    const nx = dx / dist, ny = dy / dist;
+                    const force = (30 * closeness + 14) * dwellBoost * dt;
+                    if (!a.open) { a.vx -= nx * force; a.vy -= ny * force; }
+                    if (!b.open) { b.vx += nx * force; b.vy += ny * force; }
+                    if (dwell > 1.6) {
+                        // Gentle tangential swirl breaks deadlocks along stage edges.
+                        const tx = -ny * 10 * dt, ty = nx * 10 * dt;
+                        if (!a.open) { a.vx += tx; a.vy += ty; }
+                        if (!b.open) { b.vx -= tx; b.vy -= ty; }
+                    }
                 } else {
-                    const shift = Math.sign(dy || 1) * pushY;
-                    if (a.open) b.y += shift * 2;
-                    else if (b.open) a.y -= shift * 2;
-                    else { a.y -= shift; b.y += shift; }
+                    const prev = activeDwell.get(key);
+                    if (prev) {
+                        const next = prev - dt * 1.6;
+                        if (next <= 0) activeDwell.delete(key);
+                        else activeDwell.set(key, next);
+                    }
                 }
             }
         }
@@ -306,6 +349,7 @@ export function mountCarousel(projects, container, openProject) {
     container._cleanupCarousel = () => {
         running = false;
         if (frame) { cancelAnimationFrame(frame); frame = 0; }
+        activeDwell.clear();
         observer?.disconnect();
         ac.abort();
         stage.remove();

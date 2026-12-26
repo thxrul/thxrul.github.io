@@ -76,19 +76,64 @@ function projectMomentum(initialVelocity, decelerationRate = 0.998) {
 }
 
 let currentDialog = null;
-function morphFrames(from, to, closing = false) {
+function expandRadius(part) {
+    const tokens = part.trim().split(/\s+/).filter(Boolean);
+    if (!tokens.length) return ['0px', '0px', '0px', '0px'];
+    if (tokens.length === 1) return [tokens[0], tokens[0], tokens[0], tokens[0]];
+    if (tokens.length === 2) return [tokens[0], tokens[1], tokens[0], tokens[1]];
+    if (tokens.length === 3) return [tokens[0], tokens[1], tokens[2], tokens[1]];
+    return tokens.slice(0, 4);
+}
+function toPct(token, size) {
+    const num = parseFloat(token);
+    if (!Number.isFinite(num) || !size) return 0;
+    if (token.endsWith('%')) return num;
+    return (num / size) * 100;
+}
+function parseBorderRadiusPct(raw, rect) {
+    if (!raw || !rect.width || !rect.height) return { h: [0, 0, 0, 0], v: [0, 0, 0, 0] };
+    const [hPart, vPart] = raw.split('/');
+    const hTokens = expandRadius(hPart);
+    const vTokens = expandRadius(vPart ?? hPart);
+    return {
+        h: hTokens.map(tok => Math.min(65, Math.max(0, toPct(tok, rect.width)))),
+        v: vTokens.map(tok => Math.min(65, Math.max(0, toPct(tok, rect.height)))),
+    };
+}
+function formatRadiusPct(fromR, toR, p) {
+    const lerp = (a, b) => (a + (b - a) * p).toFixed(2);
+    const h = fromR.h.map((v, i) => `${lerp(toR.h[i], v)}%`).join(' ');
+    const v = fromR.v.map((val, i) => `${lerp(toR.v[i], val)}%`).join(' ');
+    return `${h} / ${v}`;
+}
+function morphFrames(from, to, closing = false, fromRadius = null, toRadius = null) {
     const dx = from.x + from.width / 2 - to.x - to.width / 2;
     const dy = from.y + from.height / 2 - to.y - to.height / 2;
     const sx = from.width / to.width, sy = from.height / to.height;
     return springSteps.map(({ offset, progress }) => {
         const p = closing ? progress : 1 - progress;
-        return { offset, transform: `translate3d(${dx * p}px, ${dy * p}px, 0) scale(${1 + (sx - 1) * p}, ${1 + (sy - 1) * p})` };
+        const frame = {
+            offset,
+            transform: `translate3d(${dx * p}px, ${dy * p}px, 0) scale(${1 + (sx - 1) * p}, ${1 + (sy - 1) * p})`,
+        };
+        if (fromRadius && toRadius) {
+            frame.borderRadius = formatRadiusPct(fromRadius, toRadius, Math.max(0, Math.min(1, p)));
+        }
+        return frame;
     });
 }
-function animateMorph(trigger, panel, dialog, closing) {
+function animateMorph(trigger, panel, dialog, closing, overrideSourceRect = null, overrideSourceRadius = null) {
     if (reduced() || !panel.animate) return Promise.resolve();
+    const isBlob = trigger.classList.contains('repository-tile');
     const animations = [], clones = [], hidden = [];
-    const sourceRect = trigger.getBoundingClientRect(), targetRect = panel.getBoundingClientRect();
+    const sourceRect = overrideSourceRect || trigger.getBoundingClientRect();
+    const targetRect = panel.getBoundingClientRect();
+    const sourceRadiusRaw = overrideSourceRadius || getComputedStyle(trigger).borderRadius;
+    const targetRadiusRaw = getComputedStyle(panel).borderRadius;
+    const sourceRadius = parseBorderRadiusPct(sourceRadiusRaw, sourceRect);
+    const targetRadius = parseBorderRadiusPct(targetRadiusRaw, targetRect);
+    const prevOverflow = panel.style.overflow;
+    panel.style.overflow = 'hidden';
     // Read all shared geometry before changing any styles.
     const shared = [
         ['.project-symbol', '.project-symbol'],
@@ -97,22 +142,33 @@ function animateMorph(trigger, panel, dialog, closing) {
     ].map(([source, target]) => {
         const from = trigger.querySelector(source), to = panel.querySelector(target);
         if (!from || !to) return null;
-        return { to, fromRect: from.getBoundingClientRect(), toRect: to.getBoundingClientRect() };
+        return { from, to, fromRect: from.getBoundingClientRect(), toRect: to.getBoundingClientRect() };
     }).filter(Boolean);
-    for (const { to, fromRect, toRect } of shared) {
+    for (const { from, to, fromRect, toRect } of shared) {
         if (!fromRect.width || !fromRect.height || !toRect.width || !toRect.height) continue;
         const clone = to.cloneNode(true);
         clone.removeAttribute('id'); clone.setAttribute('aria-hidden', 'true');
         clone.classList.add('project-morph-clone');
         Object.assign(clone.style, { position: 'fixed', margin: '0', left: `${toRect.x}px`, top: `${toRect.y}px`, width: `${toRect.width}px`, height: `${toRect.height}px` });
         dialog.appendChild(clone); clones.push(clone); hidden.push(to); to.style.visibility = 'hidden';
-        animations.push(clone.animate(morphFrames(fromRect, toRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
+        const cloneFromR = isBlob ? parseBorderRadiusPct(getComputedStyle(from).borderRadius, fromRect) : null;
+        const cloneToR = isBlob ? parseBorderRadiusPct(getComputedStyle(to).borderRadius, toRect) : null;
+        animations.push(clone.animate(morphFrames(fromRect, toRect, closing, cloneFromR, cloneToR), { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
     }
-    animations.push(panel.animate(morphFrames(sourceRect, targetRect, closing), { duration: 380, fill: 'both', easing: 'linear' }));
+    const panelFrames = morphFrames(sourceRect, targetRect, closing, sourceRadius, targetRadius);
+    if (isBlob) {
+        // Gentle alpha crossfade right at the blob end makes the organic outline melt seamlessly.
+        panelFrames.forEach(frame => {
+            if (closing) frame.opacity = frame.offset > 0.72 ? Math.max(0.18, 1 - ((frame.offset - 0.72) / 0.28) * 0.82) : 1;
+            else frame.opacity = frame.offset < 0.16 ? 0.35 + (frame.offset / 0.16) * 0.65 : 1;
+        });
+    }
+    animations.push(panel.animate(panelFrames, { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
     for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-actions, .project-download-link, .project-repository-link, .project-preview-link, .project-dialog-close')) {
-        animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 100 : 180, delay: closing ? 0 : 100, fill: 'both' }));
+        animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 90 : 180, delay: closing ? 0 : 110, fill: 'both' }));
     }
     const finished = Promise.allSettled(animations.map(animation => animation.finished)).finally(() => {
+        panel.style.overflow = prevOverflow;
         hidden.forEach(node => { node.style.visibility = ''; });
         clones.forEach(node => node.remove());
         animations.forEach(animation => animation.cancel());
@@ -122,6 +178,9 @@ function animateMorph(trigger, panel, dialog, closing) {
 }
 async function openProject(project, trigger) {
     if (currentDialog) return;
+    // Capture live geometry & organic border-radius BEFORE dialogchange collapses an expanded blob.
+    const initialTriggerRect = trigger.getBoundingClientRect();
+    const initialTriggerRadius = getComputedStyle(trigger).borderRadius;
     const dialog = element('dialog', 'project-dialog-overlay project-native-dialog');
     const panel = element('div', 'project-dialog-panel');
     const handle = element('div', 'project-dialog-handle'); handle.setAttribute('aria-hidden', 'true');
@@ -273,7 +332,7 @@ async function openProject(project, trigger) {
     panel.addEventListener('pointerup', handleRelease);
     panel.addEventListener('pointercancel', handleRelease);
     trigger.style.opacity = '0';
-    openingAnimation = animateMorph(trigger, panel, dialog, false);
+    openingAnimation = animateMorph(trigger, panel, dialog, false, initialTriggerRect, initialTriggerRadius);
     await openingAnimation;
     opening = false; window.dispatchEvent(new Event('dialogchange'));
     if (pendingClose) closeProject();
