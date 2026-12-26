@@ -144,8 +144,10 @@ function animateMorph(trigger, panel, dialog, closing, overrideSourceRect = null
         if (!from || !to) return null;
         return { from, to, fromRect: from.getBoundingClientRect(), toRect: to.getBoundingClientRect() };
     }).filter(Boolean);
+    const clonedTargets = new Set();
     for (const { from, to, fromRect, toRect } of shared) {
         if (!fromRect.width || !fromRect.height || !toRect.width || !toRect.height) continue;
+        clonedTargets.add(to);
         const clone = to.cloneNode(true);
         clone.removeAttribute('id'); clone.setAttribute('aria-hidden', 'true');
         clone.classList.add('project-morph-clone');
@@ -159,13 +161,33 @@ function animateMorph(trigger, panel, dialog, closing, overrideSourceRect = null
     if (isBlob) {
         // Gentle alpha crossfade right at the blob end makes the organic outline melt seamlessly.
         panelFrames.forEach(frame => {
-            if (closing) frame.opacity = frame.offset > 0.72 ? Math.max(0.18, 1 - ((frame.offset - 0.72) / 0.28) * 0.82) : 1;
+            if (closing) frame.opacity = frame.offset > 0.72 ? Math.max(0.14, 1 - ((frame.offset - 0.72) / 0.28) * 0.86) : 1;
             else frame.opacity = frame.offset < 0.16 ? 0.35 + (frame.offset / 0.16) * 0.65 : 1;
         });
     }
     animations.push(panel.animate(panelFrames, { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
-    for (const node of panel.querySelectorAll('.project-dialog-description, .project-dialog-actions, .project-download-link, .project-repository-link, .project-preview-link, .project-dialog-close')) {
-        animations.push(node.animate(closing ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: closing ? 90 : 180, delay: closing ? 0 : 110, fill: 'both' }));
+    // Smoothly fade every non-cloned element (including title & meta in blob view, where the source text is display:none).
+    const fadeNodes = new Set(panel.querySelectorAll('.project-dialog-title, .project-dialog-meta, .project-dialog-description, .project-dialog-actions, .project-dialog-close, .project-dialog-handle'));
+    let stagger = 0;
+    for (const node of fadeNodes) {
+        if (clonedTargets.has(node)) continue;
+        const isChrome = node.classList.contains('project-dialog-close') || node.classList.contains('project-dialog-handle');
+        const frames = closing
+            ? (isChrome
+                ? [{ opacity: 1 }, { opacity: 0 }]
+                : [{ opacity: 1, transform: 'translate3d(0, 0, 0)' }, { opacity: 0, transform: 'translate3d(0, 6px, 0)' }])
+            : (isChrome
+                ? [{ opacity: 0 }, { opacity: 1 }]
+                : [{ opacity: 0, transform: 'translate3d(0, 10px, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }]);
+        const duration = closing ? (isBlob ? 190 : 140) : (isBlob ? 260 : 220);
+        const delay = closing ? 0 : (isChrome ? 90 : Math.min(180, 90 + stagger * 28));
+        if (!isChrome) stagger += 1;
+        animations.push(node.animate(frames, {
+            duration,
+            delay,
+            fill: 'both',
+            easing: closing ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }));
     }
     const finished = Promise.allSettled(animations.map(animation => animation.finished)).finally(() => {
         panel.style.overflow = prevOverflow;
