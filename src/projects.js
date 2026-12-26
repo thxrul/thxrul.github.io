@@ -53,7 +53,8 @@ function renderSymbol(project, large = false) {
     const node = element('span', hasIcon ? `${cls} has-icon` : cls, hasIcon ? undefined : project.symbol);
     node.setAttribute('aria-hidden', 'true');
     if (hasIcon) {
-        const img = element('img', 'project-symbol-icon');
+        const isCover = /\.(jpe?g|webp)$/i.test(project.icon);
+        const img = element('img', isCover ? 'project-symbol-icon is-cover' : 'project-symbol-icon');
         img.src = project.icon;
         img.alt = '';
         img.decoding = 'async';
@@ -294,6 +295,7 @@ async function mountProjects() {
     for (const project of projects) {
         const entry = element('article', project.featured ? 'project-entry project-featured' : 'project-entry');
         if (project.id === 'kokis-player') entry.id = 'project-kokis-player';
+        if (project.id === 'Osiris') entry.id = 'project-osiris';
         if (project.id === 'thxrul.github.io') entry.id = 'project-website';
         const button = element('button', project.featured ? 'project-card project-dialog-trigger project-featured' : 'project-card project-dialog-trigger');
         button.type = 'button'; button.dataset.projectId = project.id;

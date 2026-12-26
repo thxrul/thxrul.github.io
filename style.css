@@ -450,16 +450,14 @@ main, footer { position: relative; z-index: 1; }
 .project-grid.is-grid .project-trigger-name { font-size: clamp(20px, 2.3vw, 30px); letter-spacing: -0.02em; line-height: 1.25; }
 .project-grid.is-grid .project-trigger-meta { font-size: 13px; }
 .project-grid.is-grid .project-expand-mark { font-size: 26px; align-self: flex-end; }
-.project-grid.is-grid .project-entry.project-featured { grid-column: 1 / -1; }
 .project-grid.is-grid .project-entry.project-featured .project-dialog-trigger { min-height: clamp(180px, 16vw, 220px); }
 @media (max-width: 620px) {
     .project-grid.is-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    .project-grid.is-grid .project-entry.project-featured { grid-column: auto; }
     .project-grid.is-grid .project-dialog-trigger { min-height: 148px; }
 }
 .theme-tuffest .project-local-mark { border-color: #f5b2cf44; color: #c39dac; }
 
-/* Animated chroma wave border on the featured project card (kokis-player). */
+/* Animated chroma wave border on featured project cards (kokis-player, Osiris). */
 @property --chroma-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes chroma-spin {
     from { --chroma-angle: 0deg; }
@@ -565,8 +563,18 @@ body.motion-reduced .project-card.project-featured::before { animation: none !im
     height: 100%;
     object-fit: contain;
 }
+.project-symbol-icon.is-cover {
+    object-fit: cover;
+    border-radius: 6px;
+}
+.project-symbol-large .project-symbol-icon.is-cover {
+    border-radius: 14px;
+}
 .repository-tile .project-symbol.has-icon {
     padding: 0;
+}
+.repository-tile .project-symbol-icon.is-cover {
+    border-radius: 999px;
 }
 .project-dialog-panel:has(.project-download-link) {
     width: min(100%, 580px);

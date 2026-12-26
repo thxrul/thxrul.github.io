@@ -19,10 +19,30 @@
     ]
   },
   {
+    "id": "Osiris",
+    "name": "Osiris",
+    "language": "Java / Forge 1.8.9",
+    "symbol": "OS",
+    "icon": "assets/osiris-icon.svg",
+    "status": "Minecraft client · V1.0",
+    "featured": true,
+    "url": "https://github.com/thxrul/Osiris",
+    "download": {
+      "url": "https://github.com/thxrul/Osiris/releases/download/V1.0/Osiris-V1.0.jar",
+      "label": "Download V1.0"
+    },
+    "preview": "osiris.html",
+    "description": [
+      "A clean, lightweight Minecraft 1.8.9 Forge client focused on responsive UI, smooth visuals, and customizable BedWars/PvP utility modules.",
+      "Includes the centered Hades ClickGUI (Right Shift), live Accent Changer with HSV & Chroma mode, interactive HUD Editor, saved Configs menu, 6 bundled TTF + 6 MSDF fonts, and OptiFine compatibility."
+    ]
+  },
+  {
     "id": "thxrul.github.io",
     "name": "thxrul.github.io",
     "language": "JavaScript",
     "symbol": "JS",
+    "icon": "favicon.jpeg",
     "url": "https://github.com/thxrul/thxrul.github.io",
     "description": [
       "This website! Almost entirely vibe coded using ChatGPT 6.1 Sol through OpenAI Codex."
