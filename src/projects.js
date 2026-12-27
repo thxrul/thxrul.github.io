@@ -153,9 +153,49 @@ function animateMorph(trigger, panel, dialog, closing, overrideSourceRect = null
         clone.classList.add('project-morph-clone');
         Object.assign(clone.style, { position: 'fixed', margin: '0', left: `${toRect.x}px`, top: `${toRect.y}px`, width: `${toRect.width}px`, height: `${toRect.height}px` });
         dialog.appendChild(clone); clones.push(clone); hidden.push(to); to.style.visibility = 'hidden';
-        const cloneFromR = isBlob ? parseBorderRadiusPct(getComputedStyle(from).borderRadius, fromRect) : null;
+        const isSymbol = to.classList.contains('project-symbol');
+        const roundR = { h: [50, 50, 50, 50], v: [50, 50, 50, 50] };
         const cloneToR = isBlob ? parseBorderRadiusPct(getComputedStyle(to).borderRadius, toRect) : null;
-        animations.push(clone.animate(morphFrames(fromRect, toRect, closing, cloneFromR, cloneToR), { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
+        const cloneFromR = isBlob
+            ? (isSymbol ? roundR : parseBorderRadiusPct(getComputedStyle(from).borderRadius, fromRect))
+            : null;
+        const cloneFrames = morphFrames(fromRect, toRect, closing, cloneFromR, cloneToR);
+        if (isBlob && isSymbol) {
+            const toStyle = getComputedStyle(to);
+            const fromBorder = 'rgba(0, 0, 0, 0)';
+            const fromBg = 'rgba(0, 0, 0, 0)';
+            cloneFrames.forEach(frame => {
+                // Fade the dialog's square symbol box away as it settles into the borderless blob.
+                frame.borderColor = frame.offset === 0
+                    ? (closing ? toStyle.borderColor : fromBorder)
+                    : (frame.offset === 1 ? (closing ? fromBorder : toStyle.borderColor) : undefined);
+                frame.backgroundColor = frame.offset === 0
+                    ? (closing ? toStyle.backgroundColor : fromBg)
+                    : (frame.offset === 1 ? (closing ? fromBg : toStyle.backgroundColor) : undefined);
+                if (frame.borderColor === undefined) delete frame.borderColor;
+                if (frame.backgroundColor === undefined) delete frame.backgroundColor;
+            });
+            const cloneImg = clone.querySelector('.project-symbol-icon.is-cover');
+            const toImg = to.querySelector('.project-symbol-icon.is-cover');
+            if (cloneImg && toImg) {
+                const imgToR = getComputedStyle(toImg).borderRadius || '14px';
+                const imgFrames = closing
+                    ? [{ borderRadius: imgToR }, { borderRadius: '50%' }]
+                    : [{ borderRadius: '50%' }, { borderRadius: imgToR }];
+                animations.push(cloneImg.animate(imgFrames, {
+                    duration: 420,
+                    fill: 'both',
+                    easing: closing ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.22, 1, 0.36, 1)',
+                }));
+            }
+            // Match the symbol's padding smoothly to zero on the blob end so the icon scales centered.
+            const toPad = toStyle.padding;
+            animations.push(clone.animate(
+                closing ? [{ padding: toPad }, { padding: '0px' }] : [{ padding: '0px' }, { padding: toPad }],
+                { duration: 420, fill: 'both', easing: closing ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.22, 1, 0.36, 1)' }
+            ));
+        }
+        animations.push(clone.animate(cloneFrames, { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
     }
     const panelFrames = morphFrames(sourceRect, targetRect, closing, sourceRadius, targetRadius);
     if (isBlob) {
