@@ -38,6 +38,19 @@
     ]
   },
   {
+    "id": "kokis-mobile",
+    "name": "kokis-mobile",
+    "language": "Rust / Tauri v2",
+    "symbol": "KM",
+    "icon": "assets/kokis-icon.png",
+    "status": "Work in progress",
+    "wip": true,
+    "url": "https://github.com/thxrul/kokis-mobile",
+    "description": [
+      "Kokis Mobile — Android (Material 3) and iOS (Liquid Glass) port of Kokis Player built with Rust and Tauri v2."
+    ]
+  },
+  {
     "id": "thxrul.github.io",
     "name": "thxrul.github.io",
     "language": "JavaScript",

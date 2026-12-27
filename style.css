@@ -404,6 +404,24 @@ main, footer { position: relative; z-index: 1; }
 #projects-layout-toggle[data-view="grid"] .list-icon { display: none; }
 #projects-layout-toggle[data-view="grid"]::before { content: '↔'; font-size: 22px; line-height: 1; }
 
+/* Prevent grid/list flash on initial load before carousel mounts. */
+html[data-project-view="icons"] #project-list { display: none; }
+html[data-project-view="icons"] .projects-section:not(:has(#repository-carousel))::after {
+    content: '';
+    display: block;
+    height: 460px;
+    border-block: 1px solid var(--line);
+    background: radial-gradient(70% 110% at 50% 50%, #ffffff06, transparent 72%);
+}
+html[data-project-view="grid"] #project-list:not(.is-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2.4vw, 30px);
+}
+@media (max-width: 700px) {
+    html[data-project-view="icons"] .projects-section:not(:has(#repository-carousel))::after { height: 420px; }
+}
+
 .repository-carousel { position: relative; height: 460px; overflow: clip; isolation: isolate; border-block: 1px solid var(--line); background: radial-gradient(70% 110% at 50% 50%, #ffffff06, transparent 72%); }
 .repository-field { position: absolute; inset: 0; }
 .repository-tile { position: absolute; left: 0; top: 0; width: var(--blob-size, 128px); height: var(--blob-size, 128px); min-height: 0; margin: 0; padding: 0; border: 1px solid #ffffff2e; border-radius: 48% 52% 55% 45% / 52% 44% 56% 48%; background: radial-gradient(120% 120% at 30% 18%, #2c2c33, #17171a 74%); color: var(--text); font: inherit; text-align: left; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden; will-change: transform, width, height; box-shadow: inset 0 1px 0 #ffffff14, 0 14px 36px #00000059; -webkit-backdrop-filter: none; backdrop-filter: none; animation: blob-morph var(--blob-morph, 13s) ease-in-out infinite alternate; transition: width 560ms cubic-bezier(.2,.85,.3,1.25), height 560ms cubic-bezier(.2,.85,.3,1.25), border-color 320ms ease, box-shadow 320ms ease, background 320ms ease; }
@@ -659,5 +677,87 @@ body.motion-reduced .project-card.project-featured::before { animation: none !im
     .project-dialog-actions .project-download-link,
     .project-dialog-actions .project-repository-link,
     .project-dialog-actions .project-preview-link { padding: 0 16px; }
+}
+
+/* WIP warning banner inside project dialog (kokis-mobile). */
+.project-wip-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.38);
+    color: #fca5a5;
+    font-size: 13px;
+    line-height: 1.4;
+}
+.project-wip-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+.project-wip-text { font-weight: 500; }
+
+/* Mobile "Use a desktop to preview" notice dialog. */
+.project-preview-link.is-desktop-only {
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+.desktop-only-dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    width: min(360px, calc(100vw - 32px));
+    max-width: 100%;
+}
+.desktop-only-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.66);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.desktop-only-panel {
+    padding: 22px 24px 20px;
+    border-radius: 16px;
+    background: #17171b;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62);
+}
+.theme-tuffest .desktop-only-panel {
+    background: #29252d;
+    border-color: var(--line);
+}
+.desktop-only-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+}
+.desktop-only-body {
+    margin: 8px 0 18px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+.desktop-only-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: #f4f4f2;
+    color: #111113;
+    font-size: 13.5px;
+    font-weight: 600;
+    border: 0;
+    cursor: pointer;
+}
+.theme-tuffest .desktop-only-close {
+    background: #f5b2cf;
+    color: #19171b;
 }
 

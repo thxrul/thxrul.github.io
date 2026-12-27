@@ -297,6 +297,7 @@ export function mountCarousel(projects, container, openProject) {
     function setView(next, persist = true) {
         if (selected) collapse(selected);
         view = next; stage.hidden = view !== 'icons'; container.hidden = view === 'icons';
+        document.documentElement.dataset.projectView = view;
         container.classList.toggle('is-grid', view === 'grid'); toggle.dataset.view = view;
         const target = { icons: 'list', list: 'grid', grid: 'icons' }[view];
         toggle.setAttribute('aria-label', `Use ${target} layout`); toggle.title = `Use ${target} layout`; toggle.setAttribute('aria-pressed', String(view !== 'icons'));

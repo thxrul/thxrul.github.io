@@ -35,6 +35,8 @@ function validProjects(data) {
         if (!project || typeof project !== 'object') return false;
         if (!['id', 'name', 'language', 'symbol'].every(key => typeof project[key] === 'string' && project[key].trim().length > 0)) return false;
         if (project.featured !== undefined && typeof project.featured !== 'boolean') return false;
+        if (project.wip !== undefined && typeof project.wip !== 'boolean') return false;
+        if (project.mobilePreview !== undefined && typeof project.mobilePreview !== 'boolean') return false;
         if (project.local !== undefined && typeof project.local !== 'boolean') return false;
         if (project.status !== undefined && typeof project.status !== 'string') return false;
         if (project.preview !== undefined && !safeRelativePath(project.preview)) return false;
@@ -46,6 +48,32 @@ function validProjects(data) {
         if (project.local) return safeRelativePath(project.preview);
         return typeof project.url === 'string' && /^https:\/\/github\.com\//.test(project.url);
     }) && new Set(data.map(project => project.id)).size === data.length;
+}
+function isMobileBrowser() {
+    return window.matchMedia('(max-width: 768px), (pointer: coarse)').matches ||
+        /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+}
+function showDesktopPreviewDialog() {
+    const notice = element('dialog', 'desktop-only-dialog');
+    notice.setAttribute('aria-labelledby', 'desktop-only-title');
+    const panel = element('div', 'desktop-only-panel');
+    const title = element('h3', 'desktop-only-title', 'Use a desktop to preview');
+    title.id = 'desktop-only-title';
+    const body = element('p', 'desktop-only-body', 'This desktop app UI mockup is designed for larger screens with mouse controls.');
+    const btn = element('button', 'desktop-only-close', 'Got it');
+    btn.type = 'button';
+    const dismiss = () => {
+        if (notice.open) notice.close();
+        notice.remove();
+    };
+    btn.addEventListener('click', dismiss);
+    notice.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
+    notice.addEventListener('pointerdown', e => { if (e.target === notice) dismiss(); });
+    panel.append(title, body, btn);
+    notice.append(panel);
+    document.body.append(notice);
+    notice.showModal();
+    btn.focus({ preventScroll: true });
 }
 function renderSymbol(project, large = false) {
     const cls = large ? 'project-symbol project-symbol-large' : 'project-symbol';
@@ -207,7 +235,7 @@ function animateMorph(trigger, panel, dialog, closing, overrideSourceRect = null
     }
     animations.push(panel.animate(panelFrames, { duration: isBlob ? 420 : 380, fill: 'both', easing: 'linear' }));
     // Smoothly fade every non-cloned element (including title & meta in blob view, where the source text is display:none).
-    const fadeNodes = new Set(panel.querySelectorAll('.project-dialog-title, .project-dialog-meta, .project-dialog-description, .project-dialog-actions, .project-dialog-close, .project-dialog-handle'));
+    const fadeNodes = new Set(panel.querySelectorAll('.project-dialog-title, .project-dialog-meta, .project-wip-banner, .project-dialog-description, .project-dialog-actions, .project-dialog-close, .project-dialog-handle'));
     let stagger = 0;
     for (const node of fadeNodes) {
         if (clonedTargets.has(node)) continue;
@@ -257,7 +285,15 @@ async function openProject(project, trigger) {
     const description = element('div', 'project-dialog-description'); description.id = descriptionId;
     const paragraphs = Array.isArray(project.description) ? project.description : project.description.split(/\n\s*\n/);
     paragraphs.filter(Boolean).forEach(paragraph => description.append(element('p', '', paragraph)));
-    content.append(art, title, meta, description);
+    content.append(art, title, meta);
+    if (project.wip) {
+        const wip = element('div', 'project-wip-banner');
+        wip.setAttribute('role', 'note');
+        wip.innerHTML = '<svg class="project-wip-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-width="2" stroke-linejoin="round"/><path d="M12 9v5M12 17h.01" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round"/></svg>';
+        wip.append(element('span', 'project-wip-text', 'Work in progress — early development, no release yet.'));
+        content.append(wip);
+    }
+    content.append(description);
     const actions = element('div', 'project-dialog-actions');
     if (validDownload(project.download)) {
         const dl = element('a', 'project-download-link');
@@ -274,13 +310,22 @@ async function openProject(project, trigger) {
         actions.append(repository);
     }
     if (safeRelativePath(project.preview)) {
-        const previewLink = element('a', 'project-preview-link');
-        previewLink.href = project.preview;
-        previewLink.target = '_blank';
-        previewLink.rel = 'noopener noreferrer';
-        previewLink.setAttribute('aria-label', `Open ${project.name} UI mockup preview`);
-        const ink = element('span', 'link-ink', 'Preview '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); previewLink.append(ink);
-        actions.append(previewLink);
+        if (isMobileBrowser() && !project.mobilePreview) {
+            const previewBtn = element('button', 'project-preview-link is-desktop-only');
+            previewBtn.type = 'button';
+            previewBtn.setAttribute('aria-label', `Preview ${project.name} (desktop required)`);
+            const ink = element('span', 'link-ink', 'Preview '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); previewBtn.append(ink);
+            previewBtn.addEventListener('click', showDesktopPreviewDialog);
+            actions.append(previewBtn);
+        } else {
+            const previewLink = element('a', 'project-preview-link');
+            previewLink.href = project.preview;
+            previewLink.target = '_blank';
+            previewLink.rel = 'noopener noreferrer';
+            previewLink.setAttribute('aria-label', `Open ${project.name} UI mockup preview`);
+            const ink = element('span', 'link-ink', 'Preview '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); previewLink.append(ink);
+            actions.append(previewLink);
+        }
     }
     if (actions.children.length) content.append(actions);
     const close = element('button', 'project-dialog-close'); close.type = 'button'; close.autofocus = true; close.setAttribute('aria-label', 'Close project details');
@@ -417,6 +462,7 @@ async function mountProjects() {
         const entry = element('article', project.featured ? 'project-entry project-featured' : 'project-entry');
         if (project.id === 'kokis-player') entry.id = 'project-kokis-player';
         if (project.id === 'Osiris') entry.id = 'project-osiris';
+        if (project.id === 'kokis-mobile') entry.id = 'project-kokis-mobile';
         if (project.id === 'thxrul.github.io') entry.id = 'project-website';
         const button = element('button', project.featured ? 'project-card project-dialog-trigger project-featured' : 'project-card project-dialog-trigger');
         button.type = 'button'; button.dataset.projectId = project.id;
