@@ -1,20 +1,4 @@
-// Separate GPU drawing and the tiny audio canvas from page layout work.
-let haloCanvas, haloContext, haloScale=0;
-const haloSensitivity=[.45,1.15,.7,1.65,.9,1.4,.55,1.9];
-const haloGroups=haloSensitivity.map(sensitivity=>({sensitivity,dx:0,vx:0,points:[]}));
-for(let i=0;i<32;i++)haloGroups[Math.min(i%16,15-i%16)].points.push([Math.cos(i*Math.PI*2/32),Math.sin(i*Math.PI*2/32)]);
-function renderHalo(message){
-    if(!haloContext)return;
-    if(haloScale!==message.scale){haloScale=message.scale;haloCanvas.width=haloCanvas.height=Math.round(96*haloScale);haloContext.setTransform(haloScale,0,0,haloScale,0,0);}
-    const c=haloContext;c.clearRect(0,0,96,96);c.lineWidth=1.6;c.lineCap='round';
-    for(const group of haloGroups){
-        const energy=message.animate?1-Math.exp(-message.energy*group.sensitivity*4):0;
-        if(message.animate)for(let i=0;i<2;i++){group.vx=(group.vx+(energy*10-group.dx)*.075)*.76;group.dx+=group.vx;}
-        else{group.dx=group.vx=0;}
-        c.strokeStyle=`rgba(${message.alternate?'245,178,207':'235,235,230'},${.45+energy*.5})`;c.beginPath();
-        for(const [x,y]of group.points){c.moveTo(48+x*31,48+y*31);c.lineTo(48+x*(33+group.dx),48+y*(33+group.dx));}c.stroke();
-    }
-}
+// Separate GPU drawing from page layout work.
 let canvas, gl, enabled=true, alternate=false, dpr=1, viewWidth=0, viewHeight=0;
 let handleMessage;
 const stats={frames:0,gaps:[]};
@@ -262,8 +246,6 @@ function initialize() {
         } else if(m.type==='reset'){reset();}
         else if(m.type==='enabled'){enabled=m.value;reset();}
         else if(m.type==='theme'){alternate=m.value;reset();palette();render();}
-        else if(m.type==='halo-init'){haloCanvas=m.canvas;haloContext=haloCanvas.getContext('2d');}
-        else if(m.type==='halo'){renderHalo(m);}
         else if(m.type==='resize'){viewWidth=m.width;viewHeight=m.height;dpr=m.dpr;resize();}
         else if(m.type==='quality'){quality=Math.min(quality,m.value);}
         else if(m.type==='inspect'){
@@ -277,7 +259,7 @@ function initialize() {
                 }
                 physics={mean:total/n,near,error:gl.getError()};
             }
-            postMessage({type:'stats',id:m.id,...stats,now:performance.now(),quality,count,scale,active:frame!==null,physics,haloLevels:haloGroups.map(group=>group.dx)});
+            postMessage({type:'stats',id:m.id,...stats,now:performance.now(),quality,count,scale,active:frame!==null,physics});
         }
     };
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;if(frame!==null)cancelAnimationFrame(frame);postMessage({type:'failed'});},{once:true});

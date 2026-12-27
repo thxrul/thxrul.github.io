@@ -178,130 +178,7 @@ siteHeader.addEventListener('focusin', () => {
 
 const projectsLayoutToggle = document.getElementById('projects-layout-toggle');
 const projectList = document.getElementById('project-list');
-// The generated directory index supplies file tags, embedded artwork, and track order.
-const audio = document.getElementById('site-audio');
-audio.volume = 0.2;
 let alternateTheme = false;
-const audioToggle = document.getElementById('audio-toggle');
-const audioStatus = document.getElementById('audio-status');
-const audioArt = document.getElementById('audio-art');
-const audioTitle = document.getElementById('audio-title');
-let audioContext;
-let analyser;
-let waveformData;
-let mediaSource;
-let autoplayBlocked = false;
-let userPaused = false;
-let audioEnergy = 0;
-let audioBusy = false;
-let audioTracks = [];
-let trackIndex = 0;
-function syncAudioButton() {
-    const playing = !audio.paused && !audio.ended;
-    audioToggle.classList.toggle('is-playing', playing);
-    audioToggle.setAttribute('aria-pressed', String(playing));
-    audioToggle.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
-    audioToggle.title = playing ? 'Pause audio' : 'Play audio';
-    window.dispatchEvent(new Event('matrixchange'));
-}
-async function ensureAudioAnalyser() {
-    const AudioEngine = window.AudioContext || window.webkitAudioContext;
-    if (!AudioEngine) return;
-    if (!audioContext) audioContext = new AudioEngine();
-    if (audioContext.state === 'suspended') await audioContext.resume();
-    // Keep native playback audible while waiting for browser audio permission.
-    if (!analyser && audioContext.state === 'running') {
-        analyser = audioContext.createAnalyser();
-        analyser.fftSize = 512;
-        analyser.smoothingTimeConstant = 0.65;
-        waveformData = new Float32Array(analyser.fftSize);
-        mediaSource = audioContext.createMediaElementSource(audio);
-        mediaSource.connect(analyser);
-        analyser.connect(audioContext.destination);
-    }
-}
-async function startPlayback(manual = false) {
-    if (audioBusy) return;
-    audioBusy = true;
-    try {
-        if (manual) void ensureAudioAnalyser().catch(() => {});
-        if (audio.error) audio.load();
-        await audio.play();
-        if (!manual) void ensureAudioAnalyser().catch(() => {});
-        autoplayBlocked = false;
-        audioStatus.textContent = '';
-    } catch (error) {
-        autoplayBlocked = error.name === 'NotAllowedError';
-        audioStatus.textContent = error.name === 'NotAllowedError'
-            ? 'Your browser blocked playback. Press play to listen.'
-            : 'Playback could not start. Press play to retry.';
-    } finally { audioBusy = false; syncAudioButton(); }
-}
-audio.addEventListener('play', () => {
-    autoplayBlocked = false;
-    syncAudioButton();
-    void ensureAudioAnalyser().catch(() => {});
-});
-audio.addEventListener('pause', syncAudioButton);
-audio.addEventListener('ended', () => {
-    syncAudioButton();
-    if (!alternateTheme && audioTracks.length > 1) {
-        setTrack((trackIndex + 1) % audioTracks.length);
-        void startPlayback();
-    }
-});
-audio.addEventListener('error', () => {
-    audioStatus.textContent = 'Audio could not load. Press play to retry.';
-    syncAudioButton();
-});
-audioArt.addEventListener('error', () => {
-    if (!audioArt.src.endsWith('/audio/default-cover.svg')) audioArt.src = 'audio/default-cover.svg';
-});
-audioToggle.addEventListener('click', () => {
-    if (!audio.paused) { userPaused = true; audio.pause(); return; }
-    userPaused = false;
-    void startPlayback(true);
-});
-// Resume sound and its analyser on the first gesture when autoplay was blocked.
-function unlockAudio(event) {
-    if (event.target.closest('#audio-toggle')) return;
-    if (audioContext?.state === 'suspended') void ensureAudioAnalyser().catch(() => {});
-    if (autoplayBlocked && !userPaused) void startPlayback(true);
-}
-window.addEventListener('pointerdown', unlockAudio, { passive: true });
-window.addEventListener('keydown', unlockAudio);
-function setTrack(index) {
-    trackIndex = index;
-    const track = audioTracks[index];
-    if (!track) return;
-    const title = track.artist ? `${track.title} — ${track.artist}` : track.title;
-    audioTitle.textContent = title;
-    audioTitle.title = title;
-    audioArt.src = track.artwork || 'audio/default-cover.svg';
-    if (audio.src !== new URL(track.src, document.baseURI).href) {
-        audio.src = track.src;
-        audio.load();
-    }
-    audioEnergy = 0;
-    window.dispatchEvent(new Event('matrixchange'));
-}
-async function loadAudioLibrary() {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    try {
-        const response = await fetch('audio/library.json', { cache: 'no-store', signal: controller.signal });
-        if (!response.ok) throw new Error('Audio library unavailable');
-        const library = await response.json();
-        audioTracks = Array.isArray(library.tracks) ? library.tracks.filter(track =>
-            typeof track.src === 'string' && track.src.startsWith('audio/') && typeof track.title === 'string') : [];
-        if (audioTracks.length && !alternateTheme) setTrack(0);
-    } catch (error) {
-        // The current audio file remains usable if the index cannot be fetched.
-    } finally {
-        clearTimeout(timeout);
-        if (audio.paused && !userPaused) void startPlayback();
-    }
-}
 
 // A spring only advances while a visible effect is changing.
 function spring(dot, x, y, animate) {
@@ -310,121 +187,6 @@ function spring(dot, x, y, animate) {
     dot.vy = (dot.vy + (y - dot.dy) * 0.075) * 0.76;
     dot.dx += dot.vx;
     dot.dy += dot.vy;
-}
-const halo = document.getElementById('audio-halo');
-const haloContext = halo.getContext('2d');
-let haloWorker = null, workerHaloCanvas = null;
-const haloSensitivities = [0.45, 1.15, 0.7, 1.65, 0.9, 1.4, 0.55, 1.9];
-const haloDots = Array.from({ length: 32 }, (_, i) => ({
-    cos: Math.cos(i * Math.PI * 2 / 32), sin: Math.sin(i * Math.PI * 2 / 32),
-    sensitivity: haloSensitivities[Math.min(i % 16, 15 - i % 16)],
-    dx: 0, dy: 0, vx: 0, vy: 0
-}));
-function readAudio() {
-    if (analyser && !audio.paused && !audio.ended) {
-        analyser.getFloatTimeDomainData(waveformData);
-        let sum = 0;
-        for (let i = 0; i < waveformData.length; i++) sum += waveformData[i] * waveformData[i];
-        audioEnergy += (Math.sqrt(sum / waveformData.length) / Math.max(0.01, audio.volume) - audioEnergy) * 0.45;
-    } else audioEnergy *= 0.65;
-}
-const haloGroups = haloSensitivities.map(sensitivity => haloDots.filter(dot => dot.sensitivity === sensitivity));
-function drawHalo(animate = motionEnabled) {
-    if (haloWorker) {
-        haloWorker.postMessage({type:'halo',energy:audioEnergy,animate,alternate:alternateTheme,scale:Math.min(devicePixelRatio||1,1.5)});
-        return;
-    }
-    if (!haloContext) return;
-    haloContext.clearRect(0, 0, 96, 96);
-    haloContext.lineWidth = 1.6; haloContext.lineCap = 'round';
-    haloGroups.forEach(group => {
-        const first = group[0];
-        const energy = animate ? 1 - Math.exp(-audioEnergy * first.sensitivity * 4) : 0;
-        spring(first, energy * 10, 0, animate);
-        if (animate) spring(first, energy * 10, 0, true);
-        haloContext.strokeStyle = `rgba(${alternateTheme ? '245,178,207' : '235,235,230'}, ${0.45 + energy * 0.5})`;
-        haloContext.beginPath();
-        group.forEach(dot => {
-            dot.dx = first.dx;
-            haloContext.moveTo(48 + dot.cos * 31, 48 + dot.sin * 31);
-            haloContext.lineTo(48 + dot.cos * (33 + dot.dx), 48 + dot.sin * (33 + dot.dx));
-        });
-        haloContext.stroke();
-    });
-}
-let haloVisible = false;
-let haloFrame = null, haloTimer = null;
-let haloLastDraw = 0;
-function stopHalo() {
-    if (haloTimer !== null) clearTimeout(haloTimer);
-    haloTimer = null;
-    if (haloFrame !== null) cancelAnimationFrame(haloFrame);
-    haloFrame = null;
-}
-function haloAllowed() {
-    return haloVisible && !siteHeader.classList.contains('header-hidden') && !document.hidden && motionEnabled && !document.body.classList.contains('project-dialog-open');
-}
-function animateHalo(time) {
-    haloFrame = null;
-    if (!haloAllowed()) return;
-    if (time - haloLastDraw >= 1000 / 30 - 1) {
-        haloLastDraw = time;
-        readAudio(); drawHalo();
-    }
-    const settling = audioEnergy > 0.001 || haloDots.some(dot => Math.abs(dot.dx) > 0.02);
-    if (!audio.paused && !audio.ended || settling) {
-        haloTimer = setTimeout(() => { haloTimer = null; haloFrame = requestAnimationFrame(animateHalo); }, Math.max(0, haloLastDraw + 1000 / 30 - performance.now() - 5));
-    }
-    else drawHalo(false);
-}
-function updateHalo() {
-    stopHalo();
-    if (haloAllowed() && !audio.paused && !audio.ended) haloFrame = requestAnimationFrame(animateHalo);
-    else {
-        audioEnergy = 0;
-        if (haloVisible && !document.hidden) drawHalo(false);
-    }
-}
-function resizeHalo() {
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
-    const size = Math.round(96 * scale);
-    if (halo.width !== size) {
-        halo.width = halo.height = size;
-        haloContext?.setTransform(scale, 0, 0, scale, 0, 0);
-    }
-    updateHalo();
-}
-if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
-        haloVisible = entries[0].isIntersecting;
-        updateHalo();
-    }).observe(halo.parentElement);
-} else haloVisible = true;
-window.addEventListener('matrixchange', updateHalo);
-window.addEventListener('headerchange', updateHalo);
-window.addEventListener('themechange', updateHalo);
-window.addEventListener('motionchange', updateHalo);
-window.addEventListener('dialogchange', updateHalo);
-document.addEventListener('visibilitychange', updateHalo);
-window.addEventListener('resize', resizeHalo, { passive: true });
-resizeHalo();
-
-function moveHaloToWorker(worker) {
-    if (haloWorker === worker) return;
-    stopHalo();
-    const replacement = document.createElement('canvas');
-    replacement.id = 'audio-halo'; replacement.setAttribute('aria-hidden','true');
-    try {
-        const offscreen = replacement.transferControlToOffscreen();
-        halo.replaceWith(replacement); workerHaloCanvas = replacement; haloWorker = worker;
-        worker.postMessage({type:'halo-init',canvas:offscreen},[offscreen]);
-    } catch { replacement.replaceWith(halo); haloWorker = null; workerHaloCanvas = null; }
-    updateHalo();
-}
-function restoreMainThreadHalo() {
-    if (!haloWorker) return;
-    haloWorker = null; workerHaloCanvas?.replaceWith(halo); workerHaloCanvas = null;
-    resizeHalo();
 }
 
 const canvas = document.getElementById('dot-matrix');
@@ -639,7 +401,7 @@ function startCanvasDotField() {
     resize();
 }
 
-if (!window.startAcceleratedDotField?.(canvas, { motion: () => motionEnabled, alternate: () => alternateTheme, cursor, onReady: moveHaloToWorker, fallback: () => { restoreMainThreadHalo(); startCanvasDotField(); } })) startCanvasDotField();
+if (!window.startAcceleratedDotField?.(canvas, { motion: () => motionEnabled, alternate: () => alternateTheme, cursor, fallback: startCanvasDotField })) startCanvasDotField();
 
 // The browser reveals the new palette from the native pointer, without a JS frame loop.
 let themePointer = null, themeTransition = null;
@@ -681,25 +443,11 @@ window.addEventListener('keydown', event => {
     if (secretKeys !== 'tuffestcolor') return;
     secretKeys = ''; alternateTheme = !alternateTheme;
     revealTheme();
-    if (alternateTheme) {
-        audioTitle.textContent = 'Feeling yummy x righteously — Ayesha';
-        audioTitle.title = audioTitle.textContent; audioArt.src = 'audio/artwork/tuffestcolor.jpg';
-        audio.src = 'media/tuffestcolor.mp3'; audio.loop = true; audio.load();
-    } else {
-        audio.loop = false;
-        if (audioTracks.length) setTrack(trackIndex);
-        else { audioTitle.textContent = 'ice — ZERTAL'; audioTitle.title = audioTitle.textContent; audioArt.src = 'audio/artwork/ice-zertal.jpg'; audio.src = 'audio/ice-zertal.mp3?v=21f203323fe30c95'; audio.load(); }
-    }
-    audioEnergy = 0;
-    userPaused = false; audioBusy = false; void startPlayback(true);
 });
-
-loadAudioLibrary();
-void startPlayback();
 
 // All pointer decoration shares one frame. Geometry is cached until scrolling,
 // resizing or changing dialogs, and every measurement precedes every style write.
-const spotlightSelector = '.project-card, .roadmap-block, .project-warning, .avatar, #audio-toggle, #motion-toggle, #projects-layout-toggle, .contact-button, .project-dialog-panel';
+const spotlightSelector = '.project-card, .roadmap-block, .project-warning, .avatar, #motion-toggle, #projects-layout-toggle, .contact-button, .project-dialog-panel';
 let pointerEffectFrame = null, pointerEffectEvent = null, geometryVersion = 0;
 let previousSpot = null;
 const geometryCache = new WeakMap();
