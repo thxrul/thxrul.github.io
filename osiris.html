@@ -3,22 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Interactive UI preview of Osiris V1.0 — a Minecraft 1.8.9 Forge client featuring the Hades ClickGUI, Accent Changer, HUD Editor, and Config Menu.">
-    <meta name="theme-color" content="#0f0f13">
-    <title>Osiris V1.0 — UI Preview</title>
+    <meta name="description" content="Interactive preview of the Osiris ClickGUI (MinimalClickGui) — featuring Osiris &amp; Hades themes, live module options, keybind modes, Accent Changer, HUD Editor, and Config Menu.">
+    <meta name="theme-color" content="#121218">
+    <title>Osiris ClickGUI — Interactive Preview</title>
     <link rel="icon" type="image/svg+xml" href="assets/osiris-icon.svg">
-    <link rel="stylesheet" href="osiris.css?v=20261226-2">
-    <script src="osiris.js?v=20261226-2" defer></script>
+    <link rel="stylesheet" href="osiris.css?v=20261229-1">
+    <script src="osiris.js?v=20261229-1" defer></script>
 </head>
-<body>
-    <!-- In-game backdrop -->
-    <div class="os-bg" aria-hidden="true"></div>
-    <div class="os-scrim" aria-hidden="true"></div>
+<body class="theme-osiris has-glass has-shadow">
+    <!-- Subtle dark grayish gradient backdrop matching Osiris GUI palette -->
+    <div class="os-backdrop" aria-hidden="true"></div>
 
-    <!-- Draggable In-Game HUD Elements -->
-    <div class="os-hud-layer" id="os-hud-layer">
-        <!-- Keystrokes (top-left) -->
-        <div class="os-hud-item os-keystrokes" id="hud-keystrokes" data-hud="keystrokes" aria-label="Keystrokes HUD">
+    <!-- Minimal Live HUD Layer (visible behind GUI & editable in HUD Editor) -->
+    <div class="os-hud-layer" id="os-hud-layer" aria-label="In-game HUD preview">
+        <div class="os-hud-item os-keystrokes" id="hud-keystrokes" data-hud="keystrokes">
             <div class="os-ks-row"><div class="os-key" data-key="KeyW">W</div></div>
             <div class="os-ks-row">
                 <div class="os-key" data-key="KeyA">A</div>
@@ -26,150 +24,177 @@
                 <div class="os-key" data-key="KeyD">D</div>
             </div>
             <div class="os-ks-row os-ks-mouse">
-                <div class="os-key os-key-wide" id="ks-lmb"><span id="ks-lmb-label">LMB</span></div>
-                <div class="os-key os-key-wide" id="ks-rmb"><span id="ks-rmb-label">RMB</span></div>
+                <div class="os-key os-key-wide" id="ks-lmb">LMB</div>
+                <div class="os-key os-key-wide" id="ks-rmb">RMB</div>
             </div>
             <div class="os-ks-row"><div class="os-key os-key-space" data-key="Space"><span></span></div></div>
         </div>
-
-        <!-- FPS Counter (top-center) -->
-        <div class="os-hud-item os-fps-pill" id="hud-fps" data-hud="fps">FPS 60</div>
-
-        <!-- ArrayList (top-right) -->
-        <div class="os-hud-item os-arraylist" id="hud-arraylist" data-hud="arraylist" aria-label="Enabled modules list"></div>
+        <div class="os-hud-item os-fps-pill" id="hud-fps" data-hud="fps">FPS 240</div>
+        <div class="os-hud-item os-arraylist" id="hud-arraylist" data-hud="arraylist"></div>
     </div>
 
-    <!-- HUD Editor Top Bar (shown only during HUD Editor mode) -->
+    <!-- HUD Editor Banner -->
     <div class="os-hud-editor-bar" id="os-hud-editor-bar" hidden>
-        <span>HUD Editor</span>
-        <span class="os-dot">•</span>
-        <span>Drag to move</span>
-        <span class="os-dot">•</span>
-        <span>ESC to finish</span>
+        <span class="os-editor-title">HUD Editor</span>
+        <span class="os-editor-dot">•</span>
+        <span>Drag elements to reposition</span>
+        <span class="os-editor-dot">•</span>
+        <span>ESC to return</span>
         <button class="os-editor-done" id="os-editor-done" type="button">Done</button>
     </div>
 
-    <!-- Minimal top-right utility controls when ClickGUI is closed / floating bottom hint -->
-    <div class="os-quick-bar" id="os-quick-bar">
-        <button class="os-quick-btn" id="os-toggle-gui" type="button" title="Toggle ClickGUI (Right Shift)">
+    <!-- Compact Top-Right Utility Controls -->
+    <header class="os-utility-bar">
+        <button class="os-util-btn" id="os-toggle-gui" type="button" title="Toggle ClickGUI (Right Shift)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             <span>ClickGUI</span>
         </button>
-        <a class="os-quick-btn os-quick-dl" href="https://github.com/thxrul/Osiris/releases/download/V1.0/Osiris-V1.0.jar" target="_blank" rel="noopener noreferrer">Download V1.0 ↓</a>
-        <a class="os-quick-btn" href="index.html" id="os-back-link" title="Close preview">
+        <button class="os-util-btn" id="os-quick-theme" type="button" title="Switch UI Theme (Osiris / Hades)">
+            <span id="os-quick-theme-label">Theme: Osiris</span>
+        </button>
+        <a class="os-util-btn os-util-dl" href="https://github.com/thxrul/Osiris/releases/download/V1.0/Osiris-V1.0.jar" target="_blank" rel="noopener noreferrer">Download V1.0 ↓</a>
+        <a class="os-util-btn" href="index.html" title="Back to portfolio">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
             <span>Close</span>
         </a>
-    </div>
+    </header>
 
-    <!-- Main Hades ClickGUI Window -->
-    <main class="os-gui-wrap" id="os-gui-wrap">
-        <section class="os-gui" id="os-gui" role="application" aria-label="Osiris ClickGUI">
-            <!-- Left Sidebar -->
-            <aside class="os-sidebar">
-                <div class="os-brand">
-                    <span class="os-logo" aria-hidden="true"></span>
-                    <span class="os-brand-name">Osiris</span>
+    <!-- Main MinimalClickGui Window -->
+    <main class="os-gui-stage" id="os-gui-stage">
+        <section class="os-window" id="os-window" role="application" aria-label="Osiris ClickGUI">
+            <!-- Inset Left Navigation Rail (compact icon rail in Osiris, labeled sidebar in Hades) -->
+            <aside class="os-rail" id="os-rail" aria-label="Categories">
+                <div class="os-rail-logo" title="Osiris ClickGUI">
+                    <span class="os-logo-mark" aria-hidden="true"></span>
+                    <span class="os-logo-label">Osiris</span>
                 </div>
 
-                <nav class="os-cats" id="os-cats" aria-label="Module categories"></nav>
+                <div class="os-rail-divider" aria-hidden="true"></div>
 
-                <div class="os-sidebar-foot">
-                    <button class="os-side-btn" id="os-open-accent" type="button" aria-expanded="false" aria-controls="os-accent-pop">
-                        <span class="os-side-swatch" id="os-side-swatch" aria-hidden="true"></span>
-                        <span>Theme Color</span>
+                <nav class="os-tabs" id="os-tabs">
+                    <span class="os-tab-pill" id="os-tab-pill" aria-hidden="true"></span>
+                    <!-- Tabs rendered by osiris.js -->
+                </nav>
+
+                <div class="os-rail-spacer"></div>
+                <div class="os-rail-divider" aria-hidden="true"></div>
+
+                <div class="os-rail-footer">
+                    <button class="os-rail-action" id="os-accent-btn" type="button" data-tooltip="Accent" aria-label="Accent color" aria-expanded="false" aria-controls="os-accent-popover">
+                        <span class="os-accent-orb" id="os-accent-orb" aria-hidden="true"></span>
+                        <span class="os-rail-action-label">Theme Color</span>
                     </button>
-                    <button class="os-side-btn" id="os-open-hud-editor" type="button">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>
-                        <span>HUD Editor</span>
+                    <button class="os-rail-action" id="os-hud-btn" type="button" data-tooltip="HUD Editor" aria-label="HUD Editor">
+                        <svg class="os-rail-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                            <path d="M3 10h18M9 10v10"/>
+                        </svg>
+                        <span class="os-rail-action-label">HUD Editor</span>
                     </button>
-                    <button class="os-side-btn" id="os-open-configs" type="button">
-                        <img class="os-side-avatar" src="favicon.jpeg" alt="" width="20" height="20">
-                        <span>Configs</span>
+                    <button class="os-rail-action" id="os-config-btn" type="button" data-tooltip="Configs" aria-label="Configs">
+                        <span class="os-avatar-ring" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0"/></svg>
+                        </span>
+                        <span class="os-rail-action-label">Configs</span>
                     </button>
                 </div>
             </aside>
 
             <!-- Right Content Area -->
-            <div class="os-main">
-                <header class="os-main-head">
-                    <div class="os-cat-pill">
-                        <span class="os-cat-pill-icon" id="os-cat-pill-icon" aria-hidden="true"></span>
-                        <h1 class="os-cat-pill-name" id="os-cat-pill-name">Render</h1>
-                        <span class="os-cat-pill-count" id="os-cat-pill-count">35</span>
+            <div class="os-content">
+                <!-- Top Bar: Section Header + Search -->
+                <div class="os-topbar">
+                    <div class="os-section-header" id="os-section-header">
+                        <span class="os-section-icon" id="os-section-icon" aria-hidden="true"></span>
+                        <h1 class="os-section-title" id="os-section-title">Combat</h1>
+                        <span class="os-section-count" id="os-section-count">0</span>
                     </div>
-                    <label class="os-search">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                        <input id="os-search-input" type="search" placeholder="Search modules..." autocomplete="off">
+                    <label class="os-search" id="os-search-wrap">
+                        <svg class="os-search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="10.5" cy="10.5" r="6"/>
+                            <path d="m15 15 5 5"/>
+                        </svg>
+                        <input id="os-search" type="text" placeholder="Search modules..." autocomplete="off" spellcheck="false" aria-label="Search modules">
+                        <button class="os-search-clear" id="os-search-clear" type="button" aria-label="Clear search" hidden>×</button>
                     </label>
-                </header>
+                </div>
 
-                <div class="os-modules-scroll" id="os-modules-scroll">
-                    <div class="os-modules-grid" id="os-modules-grid"></div>
+                <!-- 2-Column Alphabetical Masonry Module Viewport -->
+                <div class="os-viewport" id="os-viewport">
+                    <div class="os-masonry" id="os-masonry">
+                        <div class="os-col" id="os-col-left"></div>
+                        <div class="os-col" id="os-col-right"></div>
+                    </div>
+                    <div class="os-empty" id="os-empty" hidden>No matching modules</div>
                 </div>
             </div>
 
-            <!-- Accent Changer Popup (anchored inside GUI like screenshot) -->
-            <div class="os-accent-pop" id="os-accent-pop" role="dialog" aria-labelledby="os-accent-title" hidden>
-                <div class="os-accent-head">
-                    <span class="os-accent-title" id="os-accent-title">Accent</span>
-                    <div class="os-accent-head-right">
-                        <span class="os-accent-hex-mini" id="os-accent-hex-mini">#D9A452</span>
-                        <button class="os-chroma-btn" id="os-chroma-btn" type="button" aria-pressed="false">Chroma</button>
-                    </div>
+            <!-- Rail Tooltip Pill (Osiris icon rail mode) -->
+            <div class="os-rail-tooltip" id="os-rail-tooltip" hidden aria-hidden="true"></div>
+
+            <!-- Accent Changer Popover (204x228, AccentChangerPopover.java) -->
+            <div class="os-accent-popover" id="os-accent-popover" role="dialog" aria-label="Accent color changer" hidden>
+                <div class="os-pop-head">
+                    <span class="os-pop-title">Accent</span>
+                    <span class="os-pop-hex-readout" id="os-pop-hex-readout">#E87454</span>
+                    <button class="os-chroma-pill" id="os-chroma-pill" type="button" aria-pressed="false">Chroma</button>
                 </div>
-
-                <div class="os-swatches" id="os-swatches" aria-label="Preset accent colors"></div>
-
-                <div class="os-sv-box" id="os-sv-box" role="slider" tabindex="0" aria-label="Saturation and brightness">
-                    <div class="os-sv-handle" id="os-sv-handle"></div>
+                <div class="os-swatch-row" id="os-swatch-row" role="group" aria-label="Preset accent colors"></div>
+                <div class="os-sv-box" id="os-sv-box" aria-label="Saturation and brightness picker">
+                    <div class="os-sv-white"></div>
+                    <div class="os-sv-black"></div>
+                    <div class="os-sv-reticle" id="os-sv-reticle"></div>
                 </div>
-
-                <div class="os-hue-wrap">
-                    <input class="os-hue-slider" id="os-hue-slider" type="range" min="0" max="360" value="37" aria-label="Hue">
+                <div class="os-hue-bar" id="os-hue-bar" aria-label="Hue slider">
+                    <div class="os-hue-thumb" id="os-hue-thumb"></div>
                 </div>
-
-                <div class="os-accent-foot">
-                    <label class="os-hex-field">
-                        <span class="os-hex-swatch" id="os-hex-swatch"></span>
-                        <input id="os-hex-input" type="text" value="#D9A452" maxlength="7" spellcheck="false" aria-label="Hex color">
-                    </label>
-                    <button class="os-accent-reset" id="os-accent-reset" type="button">Reset</button>
+                <div class="os-pop-foot">
+                    <input class="os-hex-input" id="os-hex-input" type="text" maxlength="7" value="#E87454" spellcheck="false" aria-label="Hex color">
+                    <button class="os-reset-btn" id="os-accent-reset" type="button">Reset</button>
                 </div>
             </div>
         </section>
+
+        <!-- Description Tooltip (module / bind mode / property hover) -->
+        <div class="os-desc-tooltip" id="os-desc-tooltip" hidden aria-hidden="true">
+            <div class="os-desc-title" id="os-desc-title"></div>
+            <div class="os-desc-body" id="os-desc-body"></div>
+        </div>
     </main>
 
-    <!-- Configs Menu Modal -->
-    <dialog class="os-configs-dialog" id="os-configs-dialog" aria-labelledby="os-configs-title">
-        <div class="os-configs-panel">
-            <div class="os-configs-head">
-                <h2 id="os-configs-title">Configs</h2>
-                <button class="os-x-btn" id="os-configs-close" type="button" aria-label="Close configs">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
-                </button>
+    <!-- Osiris Config Menu (460x340, OsirisConfigMenu.java) -->
+    <div class="os-modal-backdrop" id="os-config-backdrop" hidden>
+        <section class="os-config-modal" role="dialog" aria-modal="true" aria-labelledby="os-config-title">
+            <header class="os-config-head">
+                <div>
+                    <h2 id="os-config-title">Configs</h2>
+                    <p class="os-config-sub">Save and load ClickGUI profiles locally</p>
+                </div>
+                <button class="os-config-close" id="os-config-close" type="button" aria-label="Close configs">×</button>
+            </header>
+            <div class="os-config-create">
+                <button class="os-icon-pick-btn" id="os-icon-pick-btn" type="button" title="Choose config icon" aria-label="Choose config icon"></button>
+                <input class="os-config-input" id="os-config-name" type="text" maxlength="28" placeholder="Config name..." spellcheck="false" aria-label="New config name">
+                <button class="os-config-save-btn" id="os-config-save" type="button">Save</button>
             </div>
-            <form class="os-config-create" id="os-config-form">
-                <span class="os-anvil-icon" aria-hidden="true">
-                    <svg viewBox="0 0 16 16"><path d="M3 5h10v2H9v3h3v2H4v-2h3V7H3z"/></svg>
-                </span>
-                <input id="os-config-name" type="text" placeholder="pvp1" maxlength="28" autocomplete="off" aria-label="Config name">
-                <button class="os-cfg-btn os-cfg-save-main" type="submit">Save</button>
-            </form>
-            <ul class="os-config-list" id="os-config-list"></ul>
-        </div>
-    </dialog>
-
-    <!-- Subtle control hint -->
-    <div class="os-hint" id="os-hint">
-        <span><strong>Left-click</strong> toggle / interact</span>
-        <span class="os-dot">·</span>
-        <span><strong>Right-click</strong> module dropdown</span>
-        <span class="os-dot">·</span>
-        <span><strong>Right Shift</strong> toggle GUI</span>
+            <div class="os-icon-picker" id="os-icon-picker" hidden></div>
+            <div class="os-config-list" id="os-config-list"></div>
+            <footer class="os-config-foot">
+                <span class="os-config-status" id="os-config-status" role="status"></span>
+                <span class="os-config-hint">Saved in browser storage</span>
+            </footer>
+        </section>
     </div>
 
-    <!-- Bottom-right toast notification -->
-    <div class="os-toast" id="os-toast" role="status" aria-live="polite" hidden></div>
+    <!-- Subtle Bottom Interaction Hint -->
+    <div class="os-bottom-hint" id="os-bottom-hint">
+        <span><kbd>LMB</kbd> Toggle</span>
+        <span class="os-editor-dot">•</span>
+        <span><kbd>RMB</kbd> Settings</span>
+        <span class="os-editor-dot">•</span>
+        <span><kbd>T/H</kbd> Bind Mode</span>
+        <span class="os-editor-dot">•</span>
+        <span><kbd>RShift</kbd> Hide / Show</span>
+    </div>
 </body>
 </html>
