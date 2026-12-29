@@ -53,23 +53,34 @@ function isMobileBrowser() {
     return window.matchMedia('(max-width: 768px), (pointer: coarse)').matches ||
         /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 }
-function showDesktopPreviewDialog() {
+function showDesktopPreviewDialog(previewUrl, projectName) {
     const notice = element('dialog', 'desktop-only-dialog');
     notice.setAttribute('aria-labelledby', 'desktop-only-title');
     const panel = element('div', 'desktop-only-panel');
     const title = element('h3', 'desktop-only-title', 'Use a desktop to preview');
     title.id = 'desktop-only-title';
     const body = element('p', 'desktop-only-body', 'This desktop app UI mockup is designed for larger screens with mouse controls.');
-    const btn = element('button', 'desktop-only-close', 'Got it');
-    btn.type = 'button';
     const dismiss = () => {
         if (notice.open) notice.close();
         notice.remove();
     };
+    const actionsRow = element('div', 'desktop-only-actions');
+    const btn = element('button', 'desktop-only-close', 'Got it');
+    btn.type = 'button';
     btn.addEventListener('click', dismiss);
+    actionsRow.append(btn);
+    if (safeRelativePath(previewUrl)) {
+        const anyway = element('a', 'desktop-only-anyway', 'View anyway');
+        anyway.href = previewUrl;
+        anyway.target = '_blank';
+        anyway.rel = 'noopener noreferrer';
+        anyway.setAttribute('aria-label', `View ${projectName || 'preview'} anyway`);
+        anyway.addEventListener('click', dismiss);
+        actionsRow.append(anyway);
+    }
     notice.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
     notice.addEventListener('pointerdown', e => { if (e.target === notice) dismiss(); });
-    panel.append(title, body, btn);
+    panel.append(title, body, actionsRow);
     notice.append(panel);
     document.body.append(notice);
     notice.showModal();
@@ -315,7 +326,7 @@ async function openProject(project, trigger) {
             previewBtn.type = 'button';
             previewBtn.setAttribute('aria-label', `Preview ${project.name} (desktop required)`);
             const ink = element('span', 'link-ink', 'Preview '), arrow = element('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); ink.append(arrow); previewBtn.append(ink);
-            previewBtn.addEventListener('click', showDesktopPreviewDialog);
+            previewBtn.addEventListener('click', () => showDesktopPreviewDialog(project.preview, project.name));
             actions.append(previewBtn);
         } else {
             const previewLink = element('a', 'project-preview-link');

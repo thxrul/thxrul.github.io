@@ -733,4 +733,32 @@ body.motion-reduced .project-card.project-featured::before { animation: none !im
     background: #f5b2cf;
     color: #19171b;
 }
-
+.desktop-only-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.desktop-only-anyway {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 500;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 140ms ease, background 140ms ease;
+}
+.desktop-only-anyway:hover {
+    border-color: rgba(255, 255, 255, 0.48);
+    background: rgba(255, 255, 255, 0.06);
+}
+.theme-tuffest .desktop-only-anyway {
+    border-color: var(--line);
+}
